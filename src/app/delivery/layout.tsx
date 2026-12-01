@@ -1,5 +1,6 @@
 import { pageContext } from "@/lib/server/page";
 import { ensureDeliveryWorkspace } from "@/lib/server/delivery/leads";
+import { syncContractReminders } from "@/lib/server/delivery/contracts";
 import { DeliveryShell } from "@/components/delivery/delivery-shell";
 
 export const dynamic = "force-dynamic";
@@ -9,5 +10,7 @@ export const metadata = { title: { default: "Delivery AI", template: "%s · Deli
 export default async function DeliveryLayout({ children }: { children: React.ReactNode }) {
   const ctx = await pageContext();
   await ensureDeliveryWorkspace(ctx.workspace.id, ctx.workspace.name);
+  // Contract start / renewal / end reminders become in-app notifications (once per date).
+  await syncContractReminders(ctx.workspace.id).catch(() => 0);
   return <DeliveryShell user={{ name: ctx.user.name }} workspace={{ name: ctx.workspace.name }}>{children}</DeliveryShell>;
 }

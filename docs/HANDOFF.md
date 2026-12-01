@@ -154,6 +154,16 @@ Spec: `docs/DELIVERY_AI_SPEC.md` (summary + the owner's WhatsApp addendum). Arch
   Claude never overwrites what the owner edited or approved.
 - **Tests**: `tests/integration/delivery-sales.test.ts`.
 
-Phases 1–5 done; live DB has migrations `20261130120000_delivery_ai_leads` and `20261130180000_delivery_ai_sales`.
-**Next: phase 6** (clients and contracts: lead → client → contract without re-typing; a contract is active
-only when its start date and approval conditions are met).
+- **Clients & contracts (phase 6)**: `src/lib/server/delivery/contracts.ts`, pages under
+  `src/app/delivery/operations/{clients,contracts,documents}`. Lead → client is an explicit "Convert to client"
+  (copies details + contacts). Contract status is derived, never stored (`src/lib/delivery/contracts.ts`):
+  awaiting approval → upcoming → active (approved and started) → expired; cancelled. Approving is a binding
+  step (confirm dialog, owner/admin only); editing value/dates/terms of an approved contract sends it back for
+  approval. Renewal drafts a new contract from the day after the end. Approved contracts can't be deleted
+  (cancel instead). Documents (PDF/image/Word/text, 5 MB each, 100 MB per workspace) are stored in
+  `DeliveryDocument.data`. Start/renewal/end reminders become `DELIVERY_REMINDER` notifications when Delivery
+  AI is opened (`syncContractReminders`, once per date). Contracts page: MRR, upcoming value, 12-month forecast
+  (estimate), drivers/vehicles needed. Tests: `tests/integration/delivery-contracts.test.ts`.
+
+Phases 1–6 done; live DB has migrations `…_delivery_ai_leads`, `…_delivery_ai_sales`, `…_delivery_ai_contracts`.
+**Next: phase 7** (analytics and finances: invoices, payments, expenses, reports, forecasts; invoiced ≠ received).

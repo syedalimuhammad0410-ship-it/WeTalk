@@ -296,6 +296,9 @@ model Workspace {
   deliveryFacts     DeliveryFact[]
   deliveryEstimates DeliveryEstimate[]
   deliveryMaterials DeliverySalesMaterial[]
+  deliveryClients   DeliveryClient[]
+  deliveryContracts DeliveryContract[]
+  deliveryDocuments DeliveryDocument[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1377,24 +1380,24 @@ model EmailSchedule {
 }
 
 model EmailRunItem {
-  id          String    @id @default(cuid())
-  runId       String
-  run         EmailRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
-  businessId  String
-  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  position    Int
-  email       String
+  id         String    @id @default(cuid())
+  runId      String
+  run        EmailRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
+  businessId String
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  position   Int
+  email      String
   /// PENDING | WRITING | SENDING | SENT | SKIPPED | FAILED
-  status      String    @default("PENDING")
+  status     String    @default("PENDING")
   /// What the writer was given for this business (facts + verified website findings).
-  prompt      String?
-  subject     String?
-  body        String?
-  writer      String?
-  messageId   String?
-  error       String?
-  startedAt   DateTime?
-  finishedAt  DateTime?
+  prompt     String?
+  subject    String?
+  body       String?
+  writer     String?
+  messageId  String?
+  error      String?
+  startedAt  DateTime?
+  finishedAt DateTime?
 
   @@index([runId, position])
   @@index([businessId])
@@ -1515,9 +1518,9 @@ model AppHandoff {
 
 /// A courier prospect found by a DELIVERY_LEADS Claude task. Tri-state fields are YES | NO | UNKNOWN.
 model DeliveryLead {
-  id                 String            @id @default(cuid())
+  id                 String                  @id @default(cuid())
   workspaceId        String
-  workspace          Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace          Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   taskId             String?
   name               String
   /// normalised name + city, for duplicate detection
@@ -1538,36 +1541,37 @@ model DeliveryLead {
   industry           String
   subcategory        String?
   products           String?
-  shipsProducts      String            @default("UNKNOWN")
-  servesRegion       String            @default("UNKNOWN")
+  shipsProducts      String                  @default("UNKNOWN")
+  servesRegion       String                  @default("UNKNOWN")
   /// B2B | B2C | BOTH | UNKNOWN
-  customerType       String            @default("UNKNOWN")
+  customerType       String                  @default("UNKNOWN")
   recurringEvidence  String?
-  ownFleet           String            @default("UNKNOWN")
-  thirdPartyCouriers String            @default("UNKNOWN")
+  ownFleet           String                  @default("UNKNOWN")
+  thirdPartyCouriers String                  @default("UNKNOWN")
   deliveryInfo       String?
   locationsCount     Int?
   /// [{ address, sourceUrl }]
-  warehouses         Json              @default("[]")
+  warehouses         Json                    @default("[]")
   score              Int?
   /// [{ key, label, max, points, reason, note? }]
-  scoreBreakdown     Json              @default("[]")
+  scoreBreakdown     Json                    @default("[]")
   /// HIGH | MEDIUM | LOW
   confidence         String?
-  missingInfo        Json              @default("[]")
-  questions          Json              @default("[]")
+  missingInfo        Json                    @default("[]")
+  questions          Json                    @default("[]")
   /// SUITABLE | CHECK | UNSUITABLE (cargo, regulatory, insurance, size checks)
-  suitability        String            @default("SUITABLE")
+  suitability        String                  @default("SUITABLE")
   suitabilityNotes   String?
   /// NEW | QUALIFIED | DISQUALIFIED | ARCHIVED
-  status             String            @default("NEW")
-  sources            Json              @default("[]")
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  status             String                  @default("NEW")
+  sources            Json                    @default("[]")
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
   contacts           DeliveryContact[]
   facts              DeliveryFact[]
   estimate           DeliveryEstimate?
   materials          DeliverySalesMaterial[]
+  client             DeliveryClient?
 
   @@unique([workspaceId, nameKey])
   @@unique([workspaceId, domain])
@@ -1666,4 +1670,87 @@ model DeliverySalesMaterial {
 
   @@unique([leadId, kind, step])
   @@index([workspaceId, status])
+}
+
+/// A courier client, usually converted from a Delivery lead (explicitly, never automatically).
+model DeliveryClient {
+  id          String             @id @default(cuid())
+  workspaceId String
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  leadId      String?            @unique
+  lead        DeliveryLead?      @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  name        String
+  nameKey     String
+  website     String?
+  address     String?
+  city        String?
+  region      String?
+  postalCode  String?
+  phone       String?
+  email       String?
+  /// [{ name, role, title, email, phone }]
+  contacts    Json               @default("[]")
+  notes       String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  contracts   DeliveryContract[]
+
+  @@unique([workspaceId, nameKey])
+}
+
+/// A delivery contract. Its status is derived (src/lib/delivery/contracts.ts): it is ACTIVE only once
+/// approved and its start date has arrived; UPCOMING before that; EXPIRED after the end date.
+model DeliveryContract {
+  id                  String             @id @default(cuid())
+  workspaceId         String
+  workspace           Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  clientId            String
+  client              DeliveryClient     @relation(fields: [clientId], references: [id], onDelete: NoAction)
+  title               String
+  reference           String?
+  monthlyValue        Float
+  /// VERIFIED | CUSTOMER_PROVIDED | ASSUMPTION | AI_ESTIMATE — how the value is known (signed price = VERIFIED)
+  valueBasis          String             @default("CUSTOMER_PROVIDED")
+  startDate           DateTime
+  endDate             DateTime?
+  renewalDate         DateTime?
+  paymentTerms        String             @default("")
+  serviceRequirements String             @default("")
+  /// [{ label, address }]
+  locations           Json               @default("[]")
+  driversRequired     Int                @default(0)
+  vehiclesRequired    Int                @default(0)
+  reminderDays        Int                @default(30)
+  notes               String?
+  approvedAt          DateTime?
+  approvedById        String?
+  cancelledAt         DateTime?
+  cancelReason        String?
+  renewedFromId       String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  documents           DeliveryDocument[]
+
+  @@index([workspaceId, startDate])
+  @@index([clientId])
+}
+
+/// A business document (contract, insurance, licence …), stored in the database (max 5 MB each).
+model DeliveryDocument {
+  id           String            @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contractId   String?
+  contract     DeliveryContract? @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  name         String
+  /// CONTRACT | INSURANCE | LICENCE | INVOICE | OTHER
+  kind         String            @default("CONTRACT")
+  mimeType     String
+  size         Int
+  data         Bytes
+  uploadedById String?
+  createdAt    DateTime          @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([contractId])
 }

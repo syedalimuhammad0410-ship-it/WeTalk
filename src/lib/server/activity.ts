@@ -37,6 +37,7 @@ export const NOTIFICATION_TYPES = {
   EMAIL_FAILURE: "Email failure",
   API_FAILURE: "API failure",
   JOB_COMPLETED: "Background job finished",
+  DELIVERY_REMINDER: "Delivery AI contract reminder",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

@@ -8,6 +8,7 @@ import type { ScoreLine } from "@/lib/delivery/scoring";
 import { EstimateInputs } from "@/lib/delivery/estimator";
 import { costsFor, outreachHistory, sendableAddresses } from "@/lib/server/delivery/sales";
 import { SalesPanel } from "@/components/delivery/sales-panel";
+import { ConvertLead } from "@/components/delivery/contracts-ui";
 
 export const metadata = { title: "Prospect" };
 
@@ -23,7 +24,7 @@ const Src = ({ url }: { url?: string | null }) => (url ? <a href={url} target="_
 export default async function DeliveryLeadPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await pageContext();
   const { id } = await params;
-  const l = await db.deliveryLead.findFirst({ where: { id, workspaceId: ctx.workspace.id }, include: { contacts: true, facts: { orderBy: { createdAt: "asc" } } } });
+  const l = await db.deliveryLead.findFirst({ where: { id, workspaceId: ctx.workspace.id }, include: { contacts: true, facts: { orderBy: { createdAt: "asc" } }, client: { select: { id: true } } } });
   if (!l) notFound();
   const [costs, est, materials, addresses, history, activeTask] = await Promise.all([
     costsFor(ctx.workspace.id),
@@ -57,7 +58,7 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
   ];
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={<Link href="/delivery/leads" className="hover:underline">Delivery Leads</Link>} title={l.name} description={`${l.city}${l.region ? `, ${l.region}` : ""} · added ${l.createdAt.toLocaleDateString("en-CA")}${l.taskId ? " by Claude" : ""}`} actions={<Badge tone={l.status === "QUALIFIED" ? "teal" : "slate"}>{l.status.toLowerCase()}</Badge>} />
+      <PageHeader eyebrow={<Link href="/delivery/leads" className="hover:underline">Delivery Leads</Link>} title={l.name} description={`${l.city}${l.region ? `, ${l.region}` : ""} · added ${l.createdAt.toLocaleDateString("en-CA")}${l.taskId ? " by Claude" : ""}`} actions={<div className="flex items-center gap-2"><Badge tone={l.status === "QUALIFIED" ? "teal" : "slate"}>{l.status.toLowerCase()}</Badge>{l.client ? <Link className="text-sm text-teal-700 hover:underline dark:text-teal-300" href={`/delivery/operations/clients/${l.client.id}`}>Open client</Link> : <ConvertLead leadId={l.id} />}</div>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>
