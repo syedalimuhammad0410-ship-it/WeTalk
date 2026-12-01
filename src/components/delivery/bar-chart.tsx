@@ -14,6 +14,15 @@ export function BarChart({ title, series, rows, height = 200 }: { title: string;
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...rows.flatMap((r) => series.map((s) => Math.max(0, r.values[s.key] ?? 0))));
   const ticks = [0, 0.5, 1].map((t) => t * max);
+  const empty = rows.every((r) => series.every((s) => !(r.values[s.key] > 0)));
+  if (empty) {
+    return (
+      <figure className="space-y-2" aria-label={title}>
+        <figcaption className="text-sm font-semibold text-fg">{title}</figcaption>
+        <div className="flex items-center justify-center rounded-lg border border-dashed border-border text-sm text-muted" style={{ height }}>No data for this period yet.</div>
+      </figure>
+    );
+  }
   return (
     <figure className="viz-root space-y-2" aria-label={title}>
       <style>{`.viz-root{--viz-1:#2a78d6;--viz-2:#eb6834}[data-theme="dark"] .viz-root{--viz-1:#3987e5;--viz-2:#d95926}`}</style>
