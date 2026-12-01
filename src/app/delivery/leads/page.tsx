@@ -8,6 +8,7 @@ import { PageHeader, Card, CardHeader, EmptyState, Badge, ScoreBadge } from "@/c
 import { ButtonLink } from "@/components/ui/button";
 import { CopyId } from "@/components/delivery/copy-id";
 import { LeadFilter } from "@/components/delivery/lead-filter";
+import { PrepareBest } from "@/components/delivery/prepare-best";
 
 export const metadata = { title: "Delivery Leads" };
 
@@ -20,16 +21,16 @@ export default async function DeliveryLeadsPage({ searchParams }: { searchParams
       orderBy: [{ score: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 200,
       select: { id: true, name: true, city: true, industry: true, subcategory: true, score: true, confidence: true, status: true, email: true, phone: true, _count: { select: { contacts: true } } },
     }),
-    db.claudeTask.findMany({ where: { workspaceId: ctx.workspace.id, type: "DELIVERY_LEADS" }, orderBy: { createdAt: "desc" }, take: 10 }),
+    db.claudeTask.findMany({ where: { workspaceId: ctx.workspace.id, type: { startsWith: "DELIVERY_" } }, orderBy: { createdAt: "desc" }, take: 10 }),
     db.deliveryLead.count({ where: { workspaceId: ctx.workspace.id } }),
   ]);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Delivery AI" title="Delivery Leads" description="Courier prospects with evidence of shipping or distribution, researched by your own Claude through task IDs. Kept separate from WebScout leads." actions={<ButtonLink href="/delivery/leads/new"><Plus className="h-4 w-4" /> New search</ButtonLink>} />
+      <PageHeader eyebrow="Delivery AI" title="Delivery Leads" description="Courier prospects with evidence of shipping or distribution, researched by your own Claude through task IDs. Kept separate from WebScout leads." actions={<div className="flex gap-2">{total > 0 && <PrepareBest />}<ButtonLink href="/delivery/leads/new"><Plus className="h-4 w-4" /> New search</ButtonLink></div>} />
 
       {tasks.length > 0 && (
         <Card>
-          <CardHeader title="Lead searches" description="Copy a task ID and tell your Claude: “Run my WebScout task <ID>”." />
+          <CardHeader title="Claude tasks" description="Copy a task ID and tell your Claude: “Run my WebScout task <ID>”." />
           <ul className="divide-y divide-border">
             {tasks.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">

@@ -5,6 +5,9 @@ import { db } from "@/lib/db";
 import { pageContext } from "@/lib/server/page";
 import { PageHeader, Card, CardHeader, Badge, ScoreRing } from "@/components/ui/misc";
 import type { ScoreLine } from "@/lib/delivery/scoring";
+import { EstimateInputs } from "@/lib/delivery/estimator";
+import { costsFor, outreachHistory, sendableAddresses } from "@/lib/server/delivery/sales";
+import { SalesPanel } from "@/components/delivery/sales-panel";
 
 export const metadata = { title: "Prospect" };
 
@@ -22,6 +25,15 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const l = await db.deliveryLead.findFirst({ where: { id, workspaceId: ctx.workspace.id }, include: { contacts: true, facts: { orderBy: { createdAt: "asc" } } } });
   if (!l) notFound();
+  const [costs, est, materials, addresses, history, activeTask] = await Promise.all([
+    costsFor(ctx.workspace.id),
+    db.deliveryEstimate.findUnique({ where: { leadId: l.id } }),
+    db.deliverySalesMaterial.findMany({ where: { leadId: l.id } }),
+    sendableAddresses(ctx.workspace.id, l.id),
+    outreachHistory(ctx.workspace.id, l.id),
+    db.claudeTask.findFirst({ where: { workspaceId: ctx.workspace.id, type: "DELIVERY_SALES", status: { in: ["QUEUED", "RUNNING", "PAUSED"] }, parameters: { path: ["leadIds"], array_contains: [l.id] } }, select: { id: true, status: true }, orderBy: { createdAt: "desc" } }),
+  ]);
+  const parsedInputs = est ? EstimateInputs.safeParse(est.inputs) : null;
   const lines = l.scoreBreakdown as unknown as ScoreLine[];
   const warehouses = l.warehouses as { address: string; sourceUrl: string }[];
   const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
@@ -121,6 +133,16 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
           </Card>
         </div>
       </div>
+      <SalesPanel
+        leadId={l.id}
+        leadName={l.name}
+        costs={costs}
+        estimateRow={est && parsedInputs?.success ? { inputs: parsedInputs.data, notes: est.notes, updatedBy: est.updatedBy } : null}
+        materials={JSON.parse(JSON.stringify(materials))}
+        addresses={addresses}
+        history={JSON.parse(JSON.stringify(history))}
+        activeTask={activeTask}
+      />
     </div>
   );
 }

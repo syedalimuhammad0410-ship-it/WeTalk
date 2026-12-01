@@ -68,7 +68,7 @@ export function DeliveryTaskView({ id }: { id: string }) {
       </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title={`Prospects added (${d.leads.length})`} />
+          <CardHeader title={`${t.title.startsWith("Delivery sales") ? "Prospects in this task" : "Prospects added"} (${d.leads.length})`} />
           {d.leads.length === 0 ? <p className="px-5 py-4 text-sm text-muted">None yet.</p> : (
             <ul className="divide-y divide-border text-sm">
               {d.leads.map((l) => (

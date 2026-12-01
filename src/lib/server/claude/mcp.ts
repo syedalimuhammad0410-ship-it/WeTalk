@@ -9,6 +9,8 @@ import { LEAD_STATUSES } from "../../constants";
 import { appUrl, authenticateToken, touchConnection } from "./connections";
 import { claimTask, completeTask, isGloballyPaused, PERMISSIONS, reportError, reportProgress, shortId, taskBrief, taskForWrite, taskLink } from "./tasks";
 import { DeliveryLeadItem, searchDeliveryLeads, submitDeliveryLeads } from "../delivery/leads";
+import { SalesMaterialsInput, submitDeliveryEstimate, submitSalesMaterials } from "../delivery/sales";
+import { EstimateInputs } from "../../delivery/estimator";
 import { BusinessItem, ContactItem, createEmailDraft, FactItem, leadProfile, searchLeads, submitBusinesses, submitContacts, submitFacts } from "./results";
 
 /**
@@ -49,6 +51,9 @@ async function once<T>(conn: ClaudeConnection, key: string, toolName: string, ta
   }
   return res;
 }
+
+/** A labelled range for Delivery AI estimates. */
+const rng = z.object({ low: z.number().min(0), high: z.number().min(0), basis: z.enum(["verified", "customer_provided", "assumption", "ai_estimate"]), note: z.string().trim().max(300).optional() });
 
 export const TOOLS: ToolDef[] = [
   tool({
@@ -140,6 +145,36 @@ export const TOOLS: ToolDef[] = [
     run: async (a, { conn }) => {
       const task = (await taskForWrite(conn, a.task_id))!;
       return once(conn, a.idempotency_key, "submit_delivery_leads", task.id, () => submitDeliveryLeads(conn, task, a.leads));
+    },
+  }),
+  tool({
+    name: "submit_delivery_estimate",
+    title: "Save a contract opportunity estimate (Delivery AI)",
+    description: "Delivery AI only (DELIVERY_SALES tasks): save volume ranges for one prospect — deliveries_per_day, service_days_per_month, stops_per_route, route_km, route_hours and optional waiting_minutes_per_stop, each {low, high, basis: verified|customer_provided|assumption|ai_estimate, note}. Delivery AI computes routes, labour, vehicles, costs, prices and profit from the owner's own costs.",
+    schema: z.object({
+      task_id: taskId, idempotency_key: idemKey, lead_id: z.string().min(5).max(40),
+      estimate: z.object({
+        deliveries_per_day: rng, service_days_per_month: rng, stops_per_route: rng, route_km: rng, route_hours: rng, waiting_minutes_per_stop: rng.optional(),
+        special_handling: z.array(z.string()).max(10).optional(),
+      }),
+      notes: z.string().trim().max(1000).optional(),
+    }),
+    run: async (a, { conn }) => {
+      const task = (await taskForWrite(conn, a.task_id))!;
+      const up = (r: z.infer<typeof rng>) => ({ ...r, basis: r.basis.toUpperCase() });
+      const e = a.estimate;
+      const inputs = EstimateInputs.parse({ deliveriesPerDay: up(e.deliveries_per_day), serviceDaysPerMonth: up(e.service_days_per_month), stopsPerRoute: up(e.stops_per_route), routeKm: up(e.route_km), routeHours: up(e.route_hours), waitingMinutesPerStop: e.waiting_minutes_per_stop ? up(e.waiting_minutes_per_stop) : undefined, specialHandling: e.special_handling ?? [] });
+      return once(conn, a.idempotency_key, "submit_delivery_estimate", task.id, () => submitDeliveryEstimate(conn, task, a.lead_id, inputs, a.notes));
+    },
+  }),
+  tool({
+    name: "submit_sales_materials",
+    title: "Save sales email + phone script (Delivery AI)",
+    description: "Delivery AI only (DELIVERY_SALES tasks): save for one prospect a personalised email {subject, body}, follow_ups [{subject, body, send_after_days}] and a company-specific phone_script. No prices or money amounts. Saved as drafts the owner approves and sends — nothing is sent by you.",
+    schema: z.object({ task_id: taskId, idempotency_key: idemKey, lead_id: z.string().min(5).max(40), materials: SalesMaterialsInput }),
+    run: async (a, { conn }) => {
+      const task = (await taskForWrite(conn, a.task_id))!;
+      return once(conn, a.idempotency_key, "submit_sales_materials", task.id, () => submitSalesMaterials(conn, task, a.lead_id, a.materials));
     },
   }),
   tool({

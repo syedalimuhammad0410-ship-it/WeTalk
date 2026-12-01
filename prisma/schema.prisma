@@ -294,6 +294,8 @@ model Workspace {
   deliveryLeads     DeliveryLead[]
   deliveryContacts  DeliveryContact[]
   deliveryFacts     DeliveryFact[]
+  deliveryEstimates DeliveryEstimate[]
+  deliveryMaterials DeliverySalesMaterial[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1492,6 +1494,8 @@ model DeliveryWorkspace {
   companyName String    @default("")
   homeBase    String    @default("")
   serviceArea String    @default("")
+  /// Owner's real operating costs and margins for the estimator (see src/lib/delivery/estimator.ts)
+  costs       Json      @default("{}")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
@@ -1562,6 +1566,8 @@ model DeliveryLead {
   updatedAt          DateTime          @updatedAt
   contacts           DeliveryContact[]
   facts              DeliveryFact[]
+  estimate           DeliveryEstimate?
+  materials          DeliverySalesMaterial[]
 
   @@unique([workspaceId, nameKey])
   @@unique([workspaceId, domain])
@@ -1613,4 +1619,51 @@ model DeliveryFact {
 
   @@index([leadId, field])
   @@index([workspaceId, createdAt])
+}
+
+/// Contract opportunity estimate for one prospect: labelled volume inputs; prices are computed by the server.
+model DeliveryEstimate {
+  id          String       @id @default(cuid())
+  workspaceId String
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  leadId      String       @unique
+  lead        DeliveryLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  taskId      String?
+  inputs      Json
+  notes       String?
+  /// CLAUDE | USER
+  updatedBy   String       @default("CLAUDE")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+/// Sales material for a prospect: EMAIL (step 0), FOLLOW_UP (step 1..n) or PHONE_SCRIPT. Never sent by Claude.
+model DeliverySalesMaterial {
+  id             String       @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  leadId         String
+  lead           DeliveryLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  taskId         String?
+  kind           String
+  step           Int          @default(0)
+  subject        String?
+  body           String
+  /// follow-ups: days after the previous email
+  sendAfterDays  Int?
+  /// DRAFT | APPROVED | SENT
+  status         String       @default("DRAFT")
+  approvedAt     DateTime?
+  approvedById   String?
+  sentAt         DateTime?
+  sentTo         String?
+  emailMessageId String?
+  conversationId String?
+  /// CLAUDE | USER
+  updatedBy      String       @default("CLAUDE")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([leadId, kind, step])
+  @@index([workspaceId, status])
 }

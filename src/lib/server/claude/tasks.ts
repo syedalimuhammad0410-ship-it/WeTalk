@@ -6,7 +6,7 @@ import { AppError } from "../errors";
 import { logActivity, notify } from "../activity";
 import { getSettings } from "../workspace";
 import { leadAllowance } from "../billing";
-import { DeliveryLeadsParams, DELIVERY_TASK_EXPIRY_DAYS } from "../../delivery/params";
+import { DeliveryLeadsParams, DeliverySalesParams, DELIVERY_TASK_EXPIRY_DAYS } from "../../delivery/params";
 
 /**
  * Claude tasks: work the user queues in WebScout that Claude (Desktop or claude.ai) picks up
@@ -48,6 +48,7 @@ export const CreateTaskInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("FIND_LEADS"), params: FindLeadsParams }),
   z.object({ type: z.literal("RESEARCH_LEADS"), params: ResearchLeadsParams }),
   z.object({ type: z.literal("DELIVERY_LEADS"), params: DeliveryLeadsParams }),
+  z.object({ type: z.literal("DELIVERY_SALES"), params: DeliverySalesParams }),
 ]);
 /** Delivery AI task types share this bridge but live in Delivery AI's pages. */
 export const isDeliveryTask = (type: string) => type.startsWith("DELIVERY_");
@@ -83,6 +84,12 @@ export async function createTask(workspaceId: string, userId: string, input: Cre
     const inds = p.industries.map((i) => i.category).join(", ");
     title = `Delivery leads: ${p.count} ${inds} in ${p.locations.join("; ")} (score ≥ ${p.minScore})`;
     params = p;
+  } else if (input.type === "DELIVERY_SALES") {
+    const p = input.params;
+    const ids = await (await import("../delivery/sales")).resolveSalesLeads(workspaceId, p);
+    params = { ...p, leadIds: ids, pickBest: 0 };
+    const what = [p.estimate && "estimates", p.email && "emails", p.phone && "phone scripts"].filter(Boolean).join(", ");
+    title = `Delivery sales prep: ${what || "materials"} for ${ids.length} prospect${ids.length === 1 ? "" : "s"}`;
   } else {
     const p = input.params;
     let ids = p.businessIds;
@@ -245,6 +252,7 @@ const RULES = [
 /** The full brief Claude receives from get_next_task. */
 export async function taskBrief(task: ClaudeTask) {
   if (task.type === "DELIVERY_LEADS") return (await import("../delivery/leads")).deliveryLeadsBrief(task);
+  if (task.type === "DELIVERY_SALES") return (await import("../delivery/sales")).deliverySalesBrief(task);
   const { company } = await getSettings(task.workspaceId);
   const allowance = await leadAllowance(task.workspaceId);
   const agency = [

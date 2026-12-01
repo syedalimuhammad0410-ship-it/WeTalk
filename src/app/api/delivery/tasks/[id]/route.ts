@@ -8,7 +8,7 @@ export const GET = api({ permission: "leads.view" }, async (_req, ctx, p) => {
   if (!task) throw new AppError("NOT_FOUND", "Task not found.");
   const [events, leads] = await Promise.all([
     db.claudeTaskEvent.findMany({ where: { taskId: task.id }, orderBy: { createdAt: "desc" }, take: 300 }),
-    db.deliveryLead.findMany({ where: { workspaceId: ctx.workspace.id, taskId: task.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, city: true, industry: true, subcategory: true, score: true, confidence: true } }),
+    db.deliveryLead.findMany({ where: { workspaceId: ctx.workspace.id, ...(task.type === "DELIVERY_SALES" ? { id: { in: ((task.parameters as { leadIds?: string[] }).leadIds ?? []) } } : { taskId: task.id }) }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, city: true, industry: true, subcategory: true, score: true, confidence: true } }),
   ]);
   return { task, events, leads };
 });

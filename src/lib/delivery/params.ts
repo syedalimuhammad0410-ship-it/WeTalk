@@ -16,6 +16,18 @@ export const DeliveryLeadsParams = z.object({
 });
 export type DeliveryLeadsParamsT = z.infer<typeof DeliveryLeadsParams>;
 
+/** Parameters of a DELIVERY_SALES task: estimate + email sequence + phone script per prospect. */
+export const DeliverySalesParams = z.object({
+  leadIds: z.array(z.string().min(5).max(40)).max(25).default([]),
+  /** Pick this many of the best qualified prospects that have no sales materials yet. */
+  pickBest: z.coerce.number().int().min(0).max(25).default(0),
+  estimate: z.boolean().default(true),
+  email: z.boolean().default(true),
+  phone: z.boolean().default(true),
+  notes: z.string().trim().max(2000).default(""),
+});
+export type DeliverySalesParamsT = z.infer<typeof DeliverySalesParams>;
+
 /** Owner-facing task status labels (spec Part 3) for the stored ClaudeTask status. */
 export function taskStatusLabel(status: string, claimed: boolean) {
   if (status === "QUEUED") return claimed ? "Connected" : "Awaiting Claude connection";

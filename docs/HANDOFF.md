@@ -143,8 +143,17 @@ Spec: `docs/DELIVERY_AI_SPEC.md` (summary + the owner's WhatsApp addendum). Arch
   Industry library: `src/lib/delivery/industries.ts` (full list from the spec + cargo/regulatory checks).
 - **Tests**: `tests/integration/delivery-leads.test.ts`.
 
-Phases: 1–4 done (Delivery Leads: search form, industry library, task type + MCP tools, research records,
-scoring, lead + task pages). **Next: phase 5** (contract opportunity estimator + sales materials + outreach via
-`sendEmail()`; note `sendEmail` is built around `Business` rows, so Delivery outreach needs an adapter, not a
-copy of the email code). Migration `20261130120000_delivery_ai_leads` must be applied to live Supabase by hand
-(additive: 5 new tables) — see §1 "Database migrations".
+- **Sales prep (phase 5)**: task type `DELIVERY_SALES` (MCP `submit_delivery_estimate`, `submit_sales_materials`;
+  code in `src/lib/server/delivery/sales.ts`). Estimator `src/lib/delivery/estimator.ts`: Claude sends labelled
+  volume ranges; routes, labour, vehicles, costs, prices and profit are calculated from the owner's costs
+  (Delivery → Settings) and shown only when every required cost is set. Emails/follow-ups/phone scripts are
+  drafts (no prices allowed); the owner edits, approves and clicks Send. Sending calls `sendEmail()` with
+  `businessId: null` (suppression, CASL-ineligible block, unsubscribe footer, inbox rotation/caps, threading
+  all apply; replies show in WebScout's Inbox) plus Delivery rules: verified address only, CASL basis
+  confirmation, one first email, follow-ups in order after their wait and only if no reply.
+  Claude never overwrites what the owner edited or approved.
+- **Tests**: `tests/integration/delivery-sales.test.ts`.
+
+Phases 1–5 done; live DB has migrations `20261130120000_delivery_ai_leads` and `20261130180000_delivery_ai_sales`.
+**Next: phase 6** (clients and contracts: lead → client → contract without re-typing; a contract is active
+only when its start date and approval conditions are met).
