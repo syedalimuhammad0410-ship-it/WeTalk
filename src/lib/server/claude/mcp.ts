@@ -7,7 +7,8 @@ import { rateLimit } from "../ratelimit";
 import { leadAllowance } from "../billing";
 import { LEAD_STATUSES } from "../../constants";
 import { appUrl, authenticateToken, touchConnection } from "./connections";
-import { claimTask, completeTask, isGloballyPaused, PERMISSIONS, reportError, reportProgress, shortId, taskBrief, taskForWrite } from "./tasks";
+import { claimTask, completeTask, isGloballyPaused, PERMISSIONS, reportError, reportProgress, shortId, taskBrief, taskForWrite, taskLink } from "./tasks";
+import { DeliveryLeadItem, searchDeliveryLeads, submitDeliveryLeads } from "../delivery/leads";
 import { BusinessItem, ContactItem, createEmailDraft, FactItem, leadProfile, searchLeads, submitBusinesses, submitContacts, submitFacts } from "./results";
 
 /**
@@ -19,7 +20,7 @@ const SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-0
 const FALLBACK_VERSION = "2025-06-18";
 const SERVER_INFO = { name: "webscout-ai", title: "WebScout AI", version: "1.0.0" };
 const INSTRUCTIONS = [
-  "WebScout AI is the user's prospecting CRM for their web agency.",
+  "WebScout AI is the user's prospecting CRM for their web agency; the same connection also serves Delivery AI, the user's courier-business app (task types starting with DELIVERY_).",
   "When the user asks you to run, start or continue their WebScout task, call get_next_task and follow the brief it returns exactly.",
   "Report results as you go with submit_businesses, submit_contacts and submit_facts; call complete_task at the end.",
   "Never invent business details. Never contact businesses yourself — create_email_draft only saves a draft that the user approves and sends from WebScout.",
@@ -90,7 +91,7 @@ export const TOOLS: ToolDef[] = [
       if (r.state === "TASK_FINISHED") return { status: r.task.status.toLowerCase(), task_id: r.task.id, message: `That task is already ${r.task.status.toLowerCase()}.` };
       return {
         status: "assigned", task_id: r.task.id, short_id: shortId(r.task.id), type: r.task.type, title: r.task.title,
-        brief: await taskBrief(r.task), permissions: PERMISSIONS, watch_live: `${appUrl()}/claude/tasks/${r.task.id}`,
+        brief: await taskBrief(r.task), permissions: PERMISSIONS, watch_live: `${appUrl()}${taskLink(r.task)}`,
       };
     },
   }),
@@ -130,6 +131,24 @@ export const TOOLS: ToolDef[] = [
       const task = await taskForWrite(conn, a.task_id);
       return once(conn, a.idempotency_key, "submit_facts", task?.id ?? null, () => submitFacts({ conn, task }, a.business_id, a.facts));
     },
+  }),
+  tool({
+    name: "submit_delivery_leads",
+    title: "Add courier prospects to Delivery AI",
+    description: "Delivery AI only (DELIVERY_LEADS tasks): add up to 10 researched courier prospects. Each needs name, city, industry (exact library name from the brief), at least one source URL, the research fields you could verify (ships_products, customer_type, own_fleet, third_party_couriers, warehouses, contacts with source_url, facts labelled verified / customer_provided / assumption / ai_estimate) and score_factors with reasons. Emails are kept only if found on the cited page. WebScout re-checks the score, rejects companies below the task's minimum and detects duplicates.",
+    schema: z.object({ task_id: taskId, idempotency_key: idemKey, leads: z.array(DeliveryLeadItem).min(1).max(10) }),
+    run: async (a, { conn }) => {
+      const task = (await taskForWrite(conn, a.task_id))!;
+      return once(conn, a.idempotency_key, "submit_delivery_leads", task.id, () => submitDeliveryLeads(conn, task, a.leads));
+    },
+  }),
+  tool({
+    name: "search_delivery_leads",
+    title: "Search Delivery AI leads",
+    description: "Search the courier prospects already in Delivery AI by name, website, industry or city — use it to avoid researching the same company twice.",
+    schema: z.object({ query: z.string().trim().max(120).optional(), city: z.string().trim().max(120).optional(), limit: z.number().int().min(1).max(100).optional() }),
+    readOnly: true,
+    run: async (a, { conn }) => searchDeliveryLeads(conn.workspaceId, a),
   }),
   tool({
     name: "search_leads",

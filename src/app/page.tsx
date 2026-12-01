@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, BarChart3, Check, FileCode2, Gauge, Inbox, Mail, MapPinned, MessageSquareReply, Phone, Rocket, Search, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { getSessionUser } from "@/lib/server/auth";
 import { paypalConfig } from "@/lib/server/paypal";
@@ -37,6 +38,8 @@ const FAQ = [
 ];
 
 export default async function Home() {
+  // A deployment serving Delivery AI on its own URL (APP_HOME=delivery) opens straight into Delivery AI.
+  if (process.env.APP_HOME === "delivery") redirect("/delivery");
   const loggedIn = Boolean(await getSessionUser().catch(() => null));
   const start = loggedIn ? "/dashboard" : `/signup?next=${encodeURIComponent("/checkout?plan=FREE")}`;
   return (

@@ -6,6 +6,7 @@ import { Building2, ChevronsUpDown, LifeBuoy, LogOut, Menu, Plus, ShieldCheck, U
 import { cn, initials } from "@/lib/utils";
 import { apiFetch } from "@/lib/client";
 import { NAV } from "./nav";
+import { AppSwitcher } from "./app-switcher";
 import { AssistantPanel } from "../assistant/assistant-panel";
 import { Wordmark } from "./logo";
 import { NotificationsMenu } from "./notifications";
@@ -126,6 +127,7 @@ function Sidebar({ user, workspace, role, workspaces, counts, onClose, onAssista
           </button>
         )}
       </div>
+      <AppSwitcher current="webscout" dark />
       <nav className="scrollbar-thin flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main">
         {NAV.map((item) => {
           const Icon = item.icon;

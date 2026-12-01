@@ -6,6 +6,7 @@ import { AppError } from "../errors";
 import { logActivity, notify } from "../activity";
 import { getSettings } from "../workspace";
 import { leadAllowance } from "../billing";
+import { DeliveryLeadsParams, DELIVERY_TASK_EXPIRY_DAYS } from "../../delivery/params";
 
 /**
  * Claude tasks: work the user queues in WebScout that Claude (Desktop or claude.ai) picks up
@@ -46,7 +47,11 @@ export const ResearchLeadsParams = z.object({
 export const CreateTaskInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("FIND_LEADS"), params: FindLeadsParams }),
   z.object({ type: z.literal("RESEARCH_LEADS"), params: ResearchLeadsParams }),
+  z.object({ type: z.literal("DELIVERY_LEADS"), params: DeliveryLeadsParams }),
 ]);
+/** Delivery AI task types share this bridge but live in Delivery AI's pages. */
+export const isDeliveryTask = (type: string) => type.startsWith("DELIVERY_");
+export const taskLink = (t: Pick<ClaudeTask, "id" | "type">) => (isDeliveryTask(t.type) ? `/delivery/tasks/${t.id}` : `/claude/tasks/${t.id}`);
 export type CreateTaskInputT = z.infer<typeof CreateTaskInput>;
 export type TaskStats = { submitted?: number; created?: number; duplicates?: number; rejected?: number; contactsVerified?: number; contactsRejected?: number; facts?: number; drafts?: number };
 
@@ -73,6 +78,11 @@ export async function createTask(workspaceId: string, userId: string, input: Cre
     const places = p.locations.every(isAny) ? "anywhere in Canada" : `in ${p.locations.join("; ")}`;
     title = `Find ${p.unlimited ? "as many" : p.count} ${types} ${p.unlimited ? `as possible ${places}` : places}${p.contact === "email_and_phone" ? " (email + phone)" : p.contact === "email_or_phone" ? " (email or phone)" : ""}`;
     params = p;
+  } else if (input.type === "DELIVERY_LEADS") {
+    const p = input.params;
+    const inds = p.industries.map((i) => i.category).join(", ");
+    title = `Delivery leads: ${p.count} ${inds} in ${p.locations.join("; ")} (score ≥ ${p.minScore})`;
+    params = p;
   } else {
     const p = input.params;
     let ids = p.businessIds;
@@ -94,7 +104,7 @@ export async function createTask(workspaceId: string, userId: string, input: Cre
   }
   const task = await db.claudeTask.create({ data: { workspaceId, createdById: userId, type: input.type, title: title.slice(0, 200), parameters: params as Prisma.InputJsonValue, progressMessage: "Waiting for Claude" } });
   await addEvent(task, "TASK_CREATED", "Task queued — waiting for Claude to pick it up");
-  await logActivity({ workspaceId, userId, action: "claude.task_created", summary: `Claude task queued: ${task.title}` });
+  await logActivity({ workspaceId, userId, action: isDeliveryTask(task.type) ? "delivery.task_created" : "claude.task_created", summary: `Claude task queued: ${task.title}` });
   return task;
 }
 
@@ -165,6 +175,11 @@ export async function claimTask(conn: ClaudeConnection, taskRef?: string | null)
     if (!t) throw new AppError("NOT_FOUND", `There's no task “${ref}” in this WebScout workspace.`);
     if (t.status === "PAUSED") return { state: "TASK_PAUSED" as const, task: t };
     if (DONE.includes(t.status)) return { state: "TASK_FINISHED" as const, task: t };
+    if (isDeliveryTask(t.type) && !t.claimedAt && Date.now() - t.createdAt.getTime() > DELIVERY_TASK_EXPIRY_DAYS * 86400_000) {
+      t = await db.claudeTask.update({ where: { id: t.id }, data: { status: "CANCELLED", finishedAt: new Date(), progressMessage: "Expired — never picked up" } });
+      await addEvent(t, "EXPIRED", `Expired after ${DELIVERY_TASK_EXPIRY_DAYS} days without being picked up`);
+      return { state: "TASK_FINISHED" as const, task: t };
+    }
   } else {
     t = (await db.claudeTask.findFirst({ where: { workspaceId, status: "QUEUED" }, orderBy: { createdAt: "asc" } })) ?? (await db.claudeTask.findFirst({ where: { workspaceId, status: "RUNNING" }, orderBy: { updatedAt: "asc" } }));
     if (!t) return { state: "NONE" as const };
@@ -203,7 +218,7 @@ export async function completeTask(task: ClaudeTask, summary: string) {
   const t = await db.claudeTask.update({ where: { id: task.id }, data: { status: "COMPLETED", progress: 100, finishedAt: new Date(), summary: summary.slice(0, 4000), progressMessage: "Completed" } });
   await addEvent(t, "COMPLETED", `Task completed: ${summary.slice(0, 300)}`);
   const s = t.stats as TaskStats;
-  await notify({ workspaceId: t.workspaceId, type: "JOB_COMPLETED", title: `Claude finished: ${t.title}`, body: `${s.created ?? 0} new lead(s), ${s.duplicates ?? 0} already in your CRM, ${s.contactsVerified ?? 0} verified email(s)${s.drafts ? `, ${s.drafts} email draft(s) to review` : ""}.`, link: `/claude/tasks/${t.id}`, ...(t.createdById ? { onlyUserId: t.createdById } : {}) });
+  await notify({ workspaceId: t.workspaceId, type: "JOB_COMPLETED", title: `Claude finished: ${t.title}`, body: `${s.created ?? 0} new lead(s), ${s.duplicates ?? 0} already ${isDeliveryTask(t.type) ? "in Delivery Leads" : "in your CRM"}, ${s.contactsVerified ?? 0} verified email(s)${s.drafts ? `, ${s.drafts} email draft(s) to review` : ""}.`, link: taskLink(t), ...(t.createdById ? { onlyUserId: t.createdById } : {}) });
   return t;
 }
 
@@ -211,7 +226,7 @@ export async function reportError(task: ClaudeTask, message: string, fatal: bool
   if (fatal) {
     await db.claudeTask.update({ where: { id: task.id }, data: { status: "FAILED", finishedAt: new Date(), error: message.slice(0, 1000), progressMessage: "Failed" } });
     await addEvent(task, "FAILED", `Claude stopped: ${message}`);
-    await notify({ workspaceId: task.workspaceId, type: "API_FAILURE", title: `Claude task failed: ${task.title}`, body: message.slice(0, 300), link: `/claude/tasks/${task.id}`, ...(task.createdById ? { onlyUserId: task.createdById } : {}) });
+    await notify({ workspaceId: task.workspaceId, type: "API_FAILURE", title: `Claude task failed: ${task.title}`, body: message.slice(0, 300), link: taskLink(task), ...(task.createdById ? { onlyUserId: task.createdById } : {}) });
   } else {
     await addEvent(task, "ERROR", message);
   }
@@ -229,6 +244,7 @@ const RULES = [
 
 /** The full brief Claude receives from get_next_task. */
 export async function taskBrief(task: ClaudeTask) {
+  if (task.type === "DELIVERY_LEADS") return (await import("../delivery/leads")).deliveryLeadsBrief(task);
   const { company } = await getSettings(task.workspaceId);
   const allowance = await leadAllowance(task.workspaceId);
   const agency = [
@@ -271,7 +287,7 @@ export async function taskBrief(task: ClaudeTask) {
       "",
       `Plan allowance: ${left} new leads left this month.`,
     );
-  } else {
+  } else if (task.type === "RESEARCH_LEADS") {
     const p = ResearchLeadsParams.parse(task.parameters);
     const leads = await db.business.findMany({ where: { workspaceId: task.workspaceId, id: { in: p.businessIds } }, select: { id: true, name: true, category: true, city: true, region: true, website: true, phone: true, email: true, websiteClass: true, opportunityScore: true } });
     lines.push(

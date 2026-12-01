@@ -21,7 +21,8 @@ specification; when in doubt, ask the owner for the full original text.
    moving on; report blockers instead of silent workarounds. Audit-log every change.
 8. Confirmation required for: deleting important records, payroll changes, financial transactions,
    binding contracts, and sending external messages (unless that workflow was explicitly authorised).
-9. Do not build Delivery AI into the `WeTalk` repository (owner's instruction, Nov 2026).
+9. (Superseded Nov 30 2026) Placement is free as long as the spec is followed; Delivery AI now lives in this
+   codebase as a separate app — see `docs/HANDOFF.md` §7.
 
 ## Navigation (persistent sidebar, each feature on its own page)
 
@@ -161,3 +162,28 @@ invoices tied to client + contract. Transactions for multi-record changes; no du
 10. Tracking map (manual routes, labelled demo data).
 11. Universal assistant across both apps; notification centre.
 12. End-to-end tests of both apps (WebScout regressions first).
+
+## Owner's additions (from the full original text, Nov 30 2026)
+
+- Task statuses shown to the owner: Created · Awaiting Claude connection · Connected · Running · Waiting for
+  approval · Completed · Failed · Cancelled. Every task: unique ID, type, times, requested actions, progress,
+  results, errors, audit history; copy-ID button. Task IDs are unpredictable, workspace-scoped, expire, and are
+  never login credentials (the connector token is).
+- Task types to support over time: lead research, lead qualification, email prep, phone scripts, contract
+  opportunity analysis, business research, employee admin, financial reporting, scheduling, operations,
+  tracking admin, cross-application tasks.
+- Before implementing, the owner asked for: a summary of WebScout's architecture, how the random-ID connection
+  works, how email is configured, what is reusable, limitations, and the proposed architecture
+  (`docs/HANDOFF.md`, `docs/ARCHITECTURE.md`, `docs/CLAUDE_CONNECTION.md` and §7 of the handoff cover these).
+- UI: professional logistics software, not excessively dark or futuristic; loading / empty / error states;
+  interactive charts; persistent assistant access.
+- **WhatsApp live conversations (addendum)**: reuse the owner's existing Claude computer-use WhatsApp session
+  (no second integration). Detect incoming messages via that session, match them to employees by verified
+  contact identifiers, show WhatsApp-style toasts (photo, name, logo, preview, time, unread) on every Delivery
+  page; clicking opens the conversation. Conversation panel with history, statuses, current handler, input and
+  AI controls. Modes: (1) Claude handles (drafts, sends when authorised, escalates), (2) human takeover (pauses
+  Claude until control is returned explicitly), (3) management approval (approve / edit / reject Claude's
+  recommendation; never decide schedule, pay or leave alone). Read state, unread counts, multiple
+  conversations, no duplicate toasts, ordered history, preferences, connection status, "Claude is handling"
+  indicator. Never fake background operation or live connectivity; report disconnects; never bypass WhatsApp
+  security or read unrelated chats.

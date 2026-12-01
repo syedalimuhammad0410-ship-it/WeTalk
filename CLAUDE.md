@@ -12,4 +12,5 @@ Rules that matter most:
 - If this copy points at the production database, keep `JOB_RUNNER=external` so it never takes background jobs
   from the live server.
 - No secrets, model identifiers or personal details in code or commits.
-- Delivery AI is not to be built into the `WeTalk` repository.
+- Delivery AI lives in this codebase (owner's decision, Nov 30 2026) as a separate app: its own `/delivery`
+  route tree, layout, navigation and `Delivery*` tables. Never mix its data into WebScout's tables or pages.

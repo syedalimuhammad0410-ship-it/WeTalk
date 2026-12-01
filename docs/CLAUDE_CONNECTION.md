@@ -16,6 +16,9 @@ WebScout (command centre, CRM, checks)  ⇄  MCP over HTTPS  ⇄  Claude (Deskto
    `submit_facts`, `create_email_draft`, `report_progress` and `complete_task`.
 4. WebScout validates everything, shows it live (activity feed + map), and audits new websites.
 
+The same connection serves **Delivery AI** (`/delivery`): its lead searches are `DELIVERY_LEADS` tasks, run the
+same way ("Run my WebScout task <ID>"), reported with `submit_delivery_leads` / `search_delivery_leads`.
+
 ## Connecting (once)
 
 Create a link in **WebScout → Claude → Connect Claude**. Then either:

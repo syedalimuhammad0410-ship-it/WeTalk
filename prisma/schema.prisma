@@ -289,6 +289,11 @@ model Workspace {
   claudeTaskEvents  ClaudeTaskEvent[]
   claudeSubmissions ClaudeSubmission[]
   businessEvidence  BusinessEvidence[]
+
+  deliveryWorkspace DeliveryWorkspace?
+  deliveryLeads     DeliveryLead[]
+  deliveryContacts  DeliveryContact[]
+  deliveryFacts     DeliveryFact[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1473,5 +1478,139 @@ model BusinessEvidence {
   createdAt   DateTime  @default(now())
 
   @@index([businessId, field])
+  @@index([workspaceId, createdAt])
+}
+
+// ───────────────────────────── Delivery AI (second app, same login; its data lives only in Delivery* tables) ─────────────────────────────
+
+/// Delivery AI's linked workspace: one per WebScout workspace that opened Delivery AI. Courier data hangs off the
+/// same tenant (same members, Gmail accounts and Claude connection) but never mixes with WebScout's Business table.
+model DeliveryWorkspace {
+  id          String    @id @default(cuid())
+  workspaceId String    @unique
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  companyName String    @default("")
+  homeBase    String    @default("")
+  serviceArea String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+/// One-time, 60-second login handoff used when WebScout AI and Delivery AI run on different URLs.
+model AppHandoff {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  path      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A courier prospect found by a DELIVERY_LEADS Claude task. Tri-state fields are YES | NO | UNKNOWN.
+model DeliveryLead {
+  id                 String            @id @default(cuid())
+  workspaceId        String
+  workspace          Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  taskId             String?
+  name               String
+  /// normalised name + city, for duplicate detection
+  nameKey            String
+  domain             String?
+  website            String?
+  address            String?
+  city               String?
+  region             String?
+  postalCode         String?
+  country            String?
+  lat                Float?
+  lng                Float?
+  phone              String?
+  email              String?
+  emailSourceUrl     String?
+  contactPageUrl     String?
+  industry           String
+  subcategory        String?
+  products           String?
+  shipsProducts      String            @default("UNKNOWN")
+  servesRegion       String            @default("UNKNOWN")
+  /// B2B | B2C | BOTH | UNKNOWN
+  customerType       String            @default("UNKNOWN")
+  recurringEvidence  String?
+  ownFleet           String            @default("UNKNOWN")
+  thirdPartyCouriers String            @default("UNKNOWN")
+  deliveryInfo       String?
+  locationsCount     Int?
+  /// [{ address, sourceUrl }]
+  warehouses         Json              @default("[]")
+  score              Int?
+  /// [{ key, label, max, points, reason, note? }]
+  scoreBreakdown     Json              @default("[]")
+  /// HIGH | MEDIUM | LOW
+  confidence         String?
+  missingInfo        Json              @default("[]")
+  questions          Json              @default("[]")
+  /// SUITABLE | CHECK | UNSUITABLE (cargo, regulatory, insurance, size checks)
+  suitability        String            @default("SUITABLE")
+  suitabilityNotes   String?
+  /// NEW | QUALIFIED | DISQUALIFIED | ARCHIVED
+  status             String            @default("NEW")
+  sources            Json              @default("[]")
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  contacts           DeliveryContact[]
+  facts              DeliveryFact[]
+
+  @@unique([workspaceId, nameKey])
+  @@unique([workspaceId, domain])
+  @@index([workspaceId, score])
+  @@index([workspaceId, createdAt])
+}
+
+/// A public business contact for a courier prospect. Emails are saved only when found on the cited page.
+model DeliveryContact {
+  id            String       @id @default(cuid())
+  workspaceId   String
+  workspace     Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  leadId        String
+  lead          DeliveryLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  name          String?
+  /// DECISION_MAKER | OPERATIONS | LOGISTICS | PURCHASING | GENERAL
+  role          String       @default("GENERAL")
+  title         String?
+  email         String?
+  phone         String?
+  profileUrl    String?
+  sourceUrl     String
+  emailVerified Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  @@unique([leadId, email])
+  @@index([workspaceId])
+}
+
+/// A research record about a courier prospect, labelled by how it is known.
+model DeliveryFact {
+  id          String       @id @default(cuid())
+  workspaceId String
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  leadId      String
+  lead        DeliveryLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  taskId      String?
+  field       String
+  value       String
+  /// VERIFIED | CUSTOMER_PROVIDED | ASSUMPTION | AI_ESTIMATE
+  kind        String
+  sourceUrl   String?
+  confidence  Int?
+  /// WebScout found the value on the source page
+  onPage      Boolean      @default(false)
+  /// CLAUDE | USER
+  createdBy   String       @default("CLAUDE")
+  createdAt   DateTime     @default(now())
+
+  @@index([leadId, field])
   @@index([workspaceId, createdAt])
 }

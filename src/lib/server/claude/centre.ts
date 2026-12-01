@@ -8,10 +8,10 @@ import { isGloballyPaused } from "./tasks";
 export async function commandCentre(workspaceId: string) {
   const [connections, tasks, events, paused, counts] = await Promise.all([
     db.claudeConnection.findMany({ where: { workspaceId, revokedAt: null }, orderBy: { createdAt: "desc" } }),
-    db.claudeTask.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" }, take: 30 }),
-    db.claudeTaskEvent.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" }, take: 60, include: { task: { select: { title: true } } } }),
+    db.claudeTask.findMany({ where: { workspaceId, NOT: { type: { startsWith: "DELIVERY_" } } }, orderBy: { createdAt: "desc" }, take: 30 }),
+    db.claudeTaskEvent.findMany({ where: { workspaceId, NOT: { task: { type: { startsWith: "DELIVERY_" } } } }, orderBy: { createdAt: "desc" }, take: 60, include: { task: { select: { title: true } } } }),
     isGloballyPaused(workspaceId),
-    db.claudeTask.groupBy({ by: ["status"], where: { workspaceId }, _count: true }),
+    db.claudeTask.groupBy({ by: ["status"], where: { workspaceId, NOT: { type: { startsWith: "DELIVERY_" } } }, _count: true }),
   ]);
   const conns = connections.map(publicConnection);
   const state = conns.some((c) => c.state === "active") ? "active" : conns.some((c) => c.state === "ready") ? "ready" : conns.length ? "idle" : "not_connected";

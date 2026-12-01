@@ -118,10 +118,33 @@ that union, `taskBrief()`, and (if needed) new MCP tools.
 - Prefers speed; tests should be quick and targeted; always deploy after changes.
 - Commit trailers used so far: `Co-Authored-By` + `Claude-Session` lines.
 - Never put model identifiers or secrets in code or commits.
-- **Delivery AI must not be built into the `WeTalk` repo**: the owner wants WebScout AI and Delivery AI kept
-  in their own folder on their PC (and, for hosting, their own private repository).
+- **Delivery AI placement (decided Nov 30 2026)**: the owner said any placement is fine as long as the
+  software follows their full specification. Delivery AI is therefore built in this codebase as a separate app
+  (own `/delivery` route tree, layout, sidebar, `Delivery*` tables) and deploys with WebScout on the same push.
 
-## 7. Next: Delivery AI
+## 7. Delivery AI — status
 
-The owner's full specification is summarised in `docs/DELIVERY_AI_SPEC.md`, with the proposed architecture
-and build phases. Start with Phase 1–3 there (inspect, preserve the bridge, shell + app switcher).
+Spec: `docs/DELIVERY_AI_SPEC.md` (summary + the owner's WhatsApp addendum). Architecture as built:
+- **Pages**: `src/app/delivery/*` with its own shell (`src/components/delivery/delivery-shell.tsx`), light theme
+  with teal accent. Nav and not-yet-built pages: `src/lib/delivery/nav.ts` (honest "not built yet, phase N"
+  pages via `src/app/delivery/[...section]`). Live at `https://webscout-ai-0yku.onrender.com/delivery`.
+- **App switcher** in both sidebars (`src/components/shell/app-switcher.tsx`) → `/api/apps/switch?to=…`.
+  Same URL today, so the login cookie is shared. For a separate Delivery URL later: create a second Render
+  service from the same branch with `APP_HOME=delivery` (root opens Delivery AI) and the same `DATABASE_URL`
+  and `APP_ENCRYPTION_KEY`; set `DELIVERY_APP_URL` / `WEBSCOUT_APP_URL` on both. The switcher then carries the
+  login with a one-time 60-second token (`AppHandoff`, `src/lib/server/delivery/apps.ts`, `/api/apps/handoff`).
+- **Linked workspace**: `DeliveryWorkspace` (1:1 with the WebScout workspace: same members, same Gmail accounts,
+  same Claude connection). Courier data only in `DeliveryLead` / `DeliveryContact` / `DeliveryFact`.
+- **Claude bridge**: task type `DELIVERY_LEADS` on the same `ClaudeTask` table and MCP connector
+  (`createTask`/`taskBrief` in `claude/tasks.ts`; brief + validation in `src/lib/server/delivery/leads.ts`).
+  MCP tools `submit_delivery_leads`, `search_delivery_leads`. WebScout's Command Centre hides `DELIVERY_*`
+  tasks; Delivery task pages are `/delivery/tasks/<id>`. Unclaimed Delivery tasks expire after 14 days.
+- **Scoring**: `src/lib/delivery/scoring.ts` (10 factors = 100; server caps unsupported points).
+  Industry library: `src/lib/delivery/industries.ts` (full list from the spec + cargo/regulatory checks).
+- **Tests**: `tests/integration/delivery-leads.test.ts`.
+
+Phases: 1–4 done (Delivery Leads: search form, industry library, task type + MCP tools, research records,
+scoring, lead + task pages). **Next: phase 5** (contract opportunity estimator + sales materials + outreach via
+`sendEmail()`; note `sendEmail` is built around `Business` rows, so Delivery outreach needs an adapter, not a
+copy of the email code). Migration `20261130120000_delivery_ai_leads` must be applied to live Supabase by hand
+(additive: 5 new tables) — see §1 "Database migrations".

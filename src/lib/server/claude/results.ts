@@ -278,10 +278,10 @@ async function fetchPage(url: string) {
 }
 
 type CheckedPage = Awaited<ReturnType<typeof fetchPage>>;
-type PageCache = Map<string, CheckedPage | Error>;
+export type PageCache = Map<string, CheckedPage | Error>;
 
 /** Opens the page (once per URL) and confirms the email is published there, exactly as given. */
-async function emailOnPage(pages: PageCache, url: string, email: string): Promise<{ page: CheckedPage } | { problem: string }> {
+export async function emailOnPage(pages: PageCache, url: string, email: string): Promise<{ page: CheckedPage } | { problem: string }> {
   let page = pages.get(url);
   if (!page) {
     page = await fetchPage(url).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
