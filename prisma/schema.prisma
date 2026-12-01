@@ -299,6 +299,9 @@ model Workspace {
   deliveryClients   DeliveryClient[]
   deliveryContracts DeliveryContract[]
   deliveryDocuments DeliveryDocument[]
+  deliveryInvoices  DeliveryInvoice[]
+  deliveryPayments  DeliveryPayment[]
+  deliveryExpenses  DeliveryExpense[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1753,4 +1756,63 @@ model DeliveryDocument {
 
   @@index([workspaceId, createdAt])
   @@index([contractId])
+}
+
+/// An invoice to a Delivery client. Drafts can be edited/deleted; issued invoices are voided, never deleted.
+model DeliveryInvoice {
+  id          String            @id @default(cuid())
+  workspaceId String
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  number      String
+  clientId    String
+  contractId  String?
+  issueDate   DateTime
+  dueDate     DateTime
+  /// before tax
+  amount      Float
+  tax         Float             @default(0)
+  description String            @default("")
+  issuedAt    DateTime?
+  voidedAt    DateTime?
+  voidReason  String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  payments    DeliveryPayment[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, issueDate])
+  @@index([clientId])
+}
+
+/// Money actually received against an invoice.
+model DeliveryPayment {
+  id          String          @id @default(cuid())
+  workspaceId String
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoiceId   String
+  invoice     DeliveryInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  date        DateTime
+  amount      Float
+  method      String          @default("")
+  reference   String?
+  createdAt   DateTime        @default(now())
+
+  @@index([workspaceId, date])
+}
+
+/// An operating expense (category from src/lib/delivery/finance.ts EXPENSE_CATEGORIES).
+model DeliveryExpense {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  date        DateTime
+  category    String
+  amount      Float
+  vendor      String    @default("")
+  contractId  String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([workspaceId, date])
 }

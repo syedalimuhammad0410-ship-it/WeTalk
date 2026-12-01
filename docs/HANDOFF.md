@@ -170,15 +170,15 @@ Phases 1–6 done; live DB has migrations `…_delivery_ai_leads`, `…_delivery
 `src/lib/delivery/finance.ts` (invoice states DRAFT/OPEN/PARTIAL/PAID/OVERDUE/VOID; `periodReport` keeps
 invoiced (accrual, ex-tax) and received (cash) apart; gross profit = invoiced − direct costs (payroll, fuel,
 maintenance); net operating profit = invoiced − all expenses; `periods` month/quarter/year;
-`clientPerformance`) with `tests/unit/delivery-finance.test.ts`. No DB tables or pages yet. Remaining plan:
-1. Schema (new tables only): `DeliveryInvoice` (number unique per workspace, clientId, contractId?, issueDate,
-   dueDate, amount, tax, issuedAt?, voidedAt?, notes), `DeliveryPayment` (invoiceId, date, amount, method,
-   reference), `DeliveryExpense` (date, category from `EXPENSE_CATEGORIES`, amount, vendor, contractId?,
-   notes). Apply to live DB only after the owner OKs the SQL (as for phases 4–6).
-2. Server module `src/lib/server/delivery/finance.ts`: create/edit invoices (draft → issue is confirmed;
-   issued invoices are voided, never deleted), record payments (confirm; can't exceed outstanding), add/edit
-   /delete expenses (delete confirmed), all audit-logged; "invoice from contract" prefill (monthly value).
-3. Pages replacing the placeholders in `src/lib/delivery/nav.ts` (`/delivery/analytics/*`): overview (all
+`clientPerformance`) with `tests/unit/delivery-finance.test.ts`.
+1. DONE: schema `DeliveryInvoice` / `DeliveryPayment` / `DeliveryExpense`, migration
+   `20261201010000_delivery_ai_finance` — applied LOCALLY ONLY. **Not on the live DB yet**: show the owner the
+   SQL and get an OK before applying (same procedure as phases 4–6), and do that before deploying any page
+   that queries these tables.
+2. DONE: `src/lib/server/delivery/finance.ts` (draft/edit/issue (confirmed)/void/delete-draft invoices,
+   payments (confirmed, capped at the balance), expenses, `financeData()` for the engine), audit-logged;
+   tests `tests/integration/delivery-finance.test.ts`. Still to add: API routes and "invoice from contract".
+3. TODO — pages replacing the placeholders in `src/lib/delivery/nav.ts` (`/delivery/analytics/*`): overview (all
    spec metrics from real records: leads, qualified, contacted, interested, clients, active/upcoming contracts,
    MRR, received, outstanding, expenses, est. operating profit; employees/vehicles show "phase 8"), finances
    (invoices + payments + expenses tables with forms), revenue (invoiced vs received by month), expenses (by
