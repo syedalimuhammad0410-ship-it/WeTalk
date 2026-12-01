@@ -21,9 +21,9 @@ export const DELIVERY_NAV: DeliverySection[] = [
     items: [
       { href: "/delivery/operations/contracts", label: "Contracts", about: "Active, upcoming, expired and cancelled contracts with detailed profiles, renewals, documents and assignments." },
       { href: "/delivery/operations/clients", label: "Clients", about: "Clients converted from Delivery Leads without re-typing, with their contracts and contacts." },
-      { href: "/delivery/operations/employees", label: "Employees", phase: 8, about: "Private employee profiles: contact, position, pay, availability, licences, documents, assignments." },
-      { href: "/delivery/operations/vehicles", label: "Vehicles", phase: 8, about: "Registration, capacity, driver, insurance expiry, maintenance, fuel costs and availability." },
-      { href: "/delivery/operations/scheduling", label: "Scheduling", phase: 8, about: "Visual schedule with conflict checks — never assigns into a conflict silently." },
+      { href: "/delivery/operations/employees", label: "Employees", about: "Private employee profiles: contact, position, pay, availability, licences, documents, assignments." },
+      { href: "/delivery/operations/vehicles", label: "Vehicles", about: "Registration, capacity, driver, insurance expiry, maintenance, fuel costs and availability." },
+      { href: "/delivery/operations/scheduling", label: "Scheduling", about: "Visual schedule with conflict checks — never assigns into a conflict silently." },
       { href: "/delivery/operations/communications", label: "Employee communications", phase: 9, about: "WhatsApp-style conversations and notifications through your existing Claude computer-use session, with Claude / human-takeover / approval modes." },
       { href: "/delivery/operations/tasks", label: "Operational tasks", phase: 9, about: "Admin and operations tasks handled through the Claude task-ID bridge." },
       { href: "/delivery/operations/documents", label: "Business documents", about: "Contracts, insurance, licences and other business documents." },
