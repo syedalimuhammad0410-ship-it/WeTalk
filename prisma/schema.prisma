@@ -302,6 +302,11 @@ model Workspace {
   deliveryInvoices  DeliveryInvoice[]
   deliveryPayments  DeliveryPayment[]
   deliveryExpenses  DeliveryExpense[]
+  deliveryEmployees DeliveryEmployee[]
+  deliveryVehicles  DeliveryVehicle[]
+  deliveryShifts    DeliveryShift[]
+  deliveryAvailability DeliveryAvailability[]
+  deliveryMaintenance  DeliveryMaintenance[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1815,4 +1820,104 @@ model DeliveryExpense {
   updatedAt   DateTime  @updatedAt
 
   @@index([workspaceId, date])
+}
+
+/// A Delivery AI employee (private record: owners/admins/members of the workspace only).
+model DeliveryEmployee {
+  id                  String    @id @default(cuid())
+  workspaceId         String
+  workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  code                String
+  name                String
+  phone               String?
+  email               String?
+  position            String    @default("Driver")
+  /// ACTIVE | INACTIVE
+  status              String    @default("ACTIVE")
+  startDate           DateTime?
+  payRate             Float?
+  /// HOURLY | SALARY | PER_DELIVERY
+  payType             String    @default("HOURLY")
+  licenceClass        String?
+  licenceExpiry       DateTime?
+  insuranceVerifiedAt DateTime?
+  qualifications      String    @default("")
+  notes               String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([workspaceId, code])
+}
+
+/// A vehicle in the Delivery AI fleet.
+model DeliveryVehicle {
+  id                String                @id @default(cuid())
+  workspaceId       String
+  workspace         Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  code              String
+  registration      String?
+  type              String                @default("Van")
+  capacity          String                @default("")
+  /// ACTIVE | OUT_OF_SERVICE
+  status            String                @default("ACTIVE")
+  insurer           String?
+  insuranceExpiry   DateTime?
+  nextMaintenanceAt DateTime?
+  notes             String?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  maintenance       DeliveryMaintenance[]
+
+  @@unique([workspaceId, code])
+}
+
+/// Maintenance history for a vehicle.
+model DeliveryMaintenance {
+  id          String          @id @default(cuid())
+  workspaceId String
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  vehicleId   String
+  vehicle     DeliveryVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  date        DateTime
+  description String
+  cost        Float           @default(0)
+  createdAt   DateTime        @default(now())
+
+  @@index([vehicleId, date])
+}
+
+/// When an employee or vehicle is unavailable (leave, repair …).
+model DeliveryAvailability {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// EMPLOYEE | VEHICLE
+  ownerType   String
+  ownerId     String
+  start       DateTime
+  end         DateTime
+  reason      String    @default("")
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, ownerId])
+}
+
+/// A scheduled shift: who and which vehicle work a contract, when. Saved only after conflict checks.
+model DeliveryShift {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contractId  String
+  employeeId  String?
+  vehicleId   String?
+  start       DateTime
+  end         DateTime
+  notes       String?
+  /// conflicts the owner chose to accept, as shown at the time
+  overrides   Json      @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([workspaceId, start])
+  @@index([contractId])
 }
