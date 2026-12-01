@@ -166,4 +166,22 @@ Spec: `docs/DELIVERY_AI_SPEC.md` (summary + the owner's WhatsApp addendum). Arch
   (estimate), drivers/vehicles needed. Tests: `tests/integration/delivery-contracts.test.ts`.
 
 Phases 1–6 done; live DB has migrations `…_delivery_ai_leads`, `…_delivery_ai_sales`, `…_delivery_ai_contracts`.
-**Next: phase 7** (analytics and finances: invoices, payments, expenses, reports, forecasts; invoiced ≠ received).
+**Phase 7 (in progress, Nov 30 2026)** — analytics and finances. Done: the pure finance engine
+`src/lib/delivery/finance.ts` (invoice states DRAFT/OPEN/PARTIAL/PAID/OVERDUE/VOID; `periodReport` keeps
+invoiced (accrual, ex-tax) and received (cash) apart; gross profit = invoiced − direct costs (payroll, fuel,
+maintenance); net operating profit = invoiced − all expenses; `periods` month/quarter/year;
+`clientPerformance`) with `tests/unit/delivery-finance.test.ts`. No DB tables or pages yet. Remaining plan:
+1. Schema (new tables only): `DeliveryInvoice` (number unique per workspace, clientId, contractId?, issueDate,
+   dueDate, amount, tax, issuedAt?, voidedAt?, notes), `DeliveryPayment` (invoiceId, date, amount, method,
+   reference), `DeliveryExpense` (date, category from `EXPENSE_CATEGORIES`, amount, vendor, contractId?,
+   notes). Apply to live DB only after the owner OKs the SQL (as for phases 4–6).
+2. Server module `src/lib/server/delivery/finance.ts`: create/edit invoices (draft → issue is confirmed;
+   issued invoices are voided, never deleted), record payments (confirm; can't exceed outstanding), add/edit
+   /delete expenses (delete confirmed), all audit-logged; "invoice from contract" prefill (monthly value).
+3. Pages replacing the placeholders in `src/lib/delivery/nav.ts` (`/delivery/analytics/*`): overview (all
+   spec metrics from real records: leads, qualified, contacted, interested, clients, active/upcoming contracts,
+   MRR, received, outstanding, expenses, est. operating profit; employees/vehicles show "phase 8"), finances
+   (invoices + payments + expenses tables with forms), revenue (invoiced vs received by month), expenses (by
+   category), reports (month/quarter/year table, CSV export), client performance, forecasts (from
+   `contractSummary` + average monthly expenses; labelled estimates). Charts: follow the dataviz skill.
+4. Overdue-invoice reminders as notifications (like `syncContractReminders`). Then phase 8.
