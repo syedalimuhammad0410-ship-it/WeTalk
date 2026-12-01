@@ -181,19 +181,14 @@ say "phase 8 / 10". Tests: `tests/unit/delivery-finance.test.ts`, `tests/integra
   `globals.css` switches `--accent` to orange only while a Delivery page is open; black sidebar, breadcrumb
   header with orange line (`src/components/delivery/delivery-shell.tsx`). Use orange (not teal) for Delivery UI.
 
-**Phase 8 (started Dec 1 2026)**: done — pure conflict checks `src/lib/delivery/scheduling.ts`
-(`shiftConflicts`: employee/vehicle overlaps, unavailability, inactive employee, vehicle out of service;
-`staffingShortages` per contract day) + `tests/unit/delivery-scheduling.test.ts`. Remaining:
-1. Tables (new only; owner OKs live SQL first): `DeliveryEmployee` (name, phone, email, position, status
-   ACTIVE/INACTIVE, startDate, payRate + payType, licenceClass/expiry, insuranceVerifiedAt, qualifications
-   Json, notes), `DeliveryAvailability` (ownerType EMPLOYEE|VEHICLE, ownerId, start, end, reason),
-   `DeliveryVehicle` (code, registration, type, capacity, status ACTIVE/OUT_OF_SERVICE, insurer, insuranceExpiry,
-   nextMaintenanceAt, notes), `DeliveryMaintenance` (vehicleId, date, description, cost → also an expense),
-   `DeliveryShift` (contractId, employeeId?, vehicleId?, start, end, notes). Employee documents can reuse
-   `DeliveryDocument` (add employeeId/vehicleId columns). Pay-rate changes need confirmation (payroll rule).
-2. Server module: CRUD with audit log; saving a shift runs `shiftConflicts` and refuses unless the owner
-   confirms ("assign anyway"); deleting people/vehicles confirmed and blocked while they have future shifts.
-3. Pages `/delivery/operations/{employees,vehicles,scheduling}` (remove `phase: 8` in nav.ts): profiles,
-   availability, assignments; scheduling = week grid per contract with shortages and conflict warnings.
-4. Overview: employee/vehicle counts and availability; reminders for insurance expiry and maintenance due.
+**Phase 8 done (Dec 1 2026)**: tables `DeliveryEmployee`, `DeliveryVehicle`, `DeliveryMaintenance`,
+`DeliveryAvailability`, `DeliveryShift` (live). Server `src/lib/server/delivery/operations.ts` (shifts saved
+only without conflicts or after "Schedule anyway"; accepted conflicts stored in `overrides`; pay changes need
+confirmation, owner/admin; maintenance can create a MAINTENANCE expense; people/vehicles with upcoming shifts
+can't be deleted). One API `POST /api/delivery/operations` (action union). Pages
+`/delivery/operations/{employees,vehicles,scheduling}`; conflict engine `src/lib/delivery/scheduling.ts`.
+Tests: `tests/unit/delivery-scheduling.test.ts`, `tests/integration/delivery-operations.test.ts`.
+Not done yet: maintenance-history UI (server `addMaintenance` exists, no form), employee documents,
+communication history, attendance/performance, overview employee/vehicle counts, insurance/maintenance
+reminders as notifications, drag-and-drop schedule editing.
 Then phase 9 (communications via the owner's Claude computer-use WhatsApp, see the spec addendum).
