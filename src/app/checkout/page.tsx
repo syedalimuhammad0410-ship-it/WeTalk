@@ -16,6 +16,9 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const ctx = await getAuthContext();
   const sub = ctx ? await getSubscription(ctx.workspace.id) : null;
   const plan = (PLAN_IDS as readonly string[]).includes((sp.plan ?? "").toUpperCase()) ? (sp.plan!.toUpperCase() as (typeof PLAN_IDS)[number]) : null;
+  // "Start free" is for new accounts. Someone who already has a set-up workspace on a paid plan goes to their
+  // dashboard instead of a plan picker that could downgrade them.
+  if (ctx?.workspace.onboardingCompleted && sub && sub.plan !== "FREE" && (plan === "FREE" || plan === null)) redirect("/dashboard");
   const pp = paypalConfig(); // only the public client id reaches the browser
   return (
     <Checkout
