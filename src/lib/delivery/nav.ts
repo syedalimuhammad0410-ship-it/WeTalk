@@ -7,13 +7,13 @@ export const DELIVERY_NAV: DeliverySection[] = [
   {
     label: "Delivery Analytics", icon: "analytics",
     items: [
-      { href: "/delivery/analytics/overview", label: "Business overview", phase: 7, about: "Leads, clients, contracts, recurring revenue, expenses, staff, vehicles and alerts — all from real records." },
-      { href: "/delivery/analytics/finances", label: "Finances", phase: 7, about: "Revenue, invoices, payments, payroll, fuel, insurance, maintenance and other expenses; invoiced vs received." },
-      { href: "/delivery/analytics/revenue", label: "Revenue", phase: 7, about: "Invoiced and received revenue by month, client and contract." },
-      { href: "/delivery/analytics/expenses", label: "Expenses", phase: 7, about: "Operating expenses by category, editable by you and the authorised assistant." },
-      { href: "/delivery/analytics/reports", label: "Profit & reports", phase: 7, about: "Gross vs net operating profit, cash flow, monthly / quarterly / annual reports." },
-      { href: "/delivery/analytics/clients", label: "Client performance", phase: 7, about: "Revenue, cost and margin per client and contract." },
-      { href: "/delivery/analytics/forecasts", label: "Forecasts", phase: 7, about: "Clearly labelled estimates of contract revenue, payroll, vehicle costs, profit, staffing and vehicle needs." },
+      { href: "/delivery/analytics/overview", label: "Business overview", about: "Leads, clients, contracts, recurring revenue, expenses, staff, vehicles and alerts — all from real records." },
+      { href: "/delivery/analytics/finances", label: "Finances", about: "Revenue, invoices, payments, payroll, fuel, insurance, maintenance and other expenses; invoiced vs received." },
+      { href: "/delivery/analytics/revenue", label: "Revenue", about: "Invoiced and received revenue by month, client and contract." },
+      { href: "/delivery/analytics/expenses", label: "Expenses", about: "Operating expenses by category, editable by you and the authorised assistant." },
+      { href: "/delivery/analytics/reports", label: "Profit & reports", about: "Gross vs net operating profit, cash flow, monthly / quarterly / annual reports." },
+      { href: "/delivery/analytics/clients", label: "Client performance", about: "Revenue, cost and margin per client and contract." },
+      { href: "/delivery/analytics/forecasts", label: "Forecasts", about: "Clearly labelled estimates of contract revenue, payroll, vehicle costs, profit, staffing and vehicle needs." },
     ],
   },
   {

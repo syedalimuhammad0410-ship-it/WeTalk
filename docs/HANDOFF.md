@@ -166,22 +166,15 @@ Spec: `docs/DELIVERY_AI_SPEC.md` (summary + the owner's WhatsApp addendum). Arch
   (estimate), drivers/vehicles needed. Tests: `tests/integration/delivery-contracts.test.ts`.
 
 Phases 1–6 done; live DB has migrations `…_delivery_ai_leads`, `…_delivery_ai_sales`, `…_delivery_ai_contracts`.
-**Phase 7 (in progress, Nov 30 2026)** — analytics and finances. Done: the pure finance engine
-`src/lib/delivery/finance.ts` (invoice states DRAFT/OPEN/PARTIAL/PAID/OVERDUE/VOID; `periodReport` keeps
-invoiced (accrual, ex-tax) and received (cash) apart; gross profit = invoiced − direct costs (payroll, fuel,
-maintenance); net operating profit = invoiced − all expenses; `periods` month/quarter/year;
-`clientPerformance`) with `tests/unit/delivery-finance.test.ts`.
-1. DONE: schema `DeliveryInvoice` / `DeliveryPayment` / `DeliveryExpense`, migration
-   `20261201010000_delivery_ai_finance` — applied LOCALLY ONLY. **Not on the live DB yet**: show the owner the
-   SQL and get an OK before applying (same procedure as phases 4–6), and do that before deploying any page
-   that queries these tables.
-2. DONE: `src/lib/server/delivery/finance.ts` (draft/edit/issue (confirmed)/void/delete-draft invoices,
-   payments (confirmed, capped at the balance), expenses, `financeData()` for the engine), audit-logged;
-   tests `tests/integration/delivery-finance.test.ts`. Still to add: API routes and "invoice from contract".
-3. TODO — pages replacing the placeholders in `src/lib/delivery/nav.ts` (`/delivery/analytics/*`): overview (all
-   spec metrics from real records: leads, qualified, contacted, interested, clients, active/upcoming contracts,
-   MRR, received, outstanding, expenses, est. operating profit; employees/vehicles show "phase 8"), finances
-   (invoices + payments + expenses tables with forms), revenue (invoiced vs received by month), expenses (by
-   category), reports (month/quarter/year table, CSV export), client performance, forecasts (from
-   `contractSummary` + average monthly expenses; labelled estimates). Charts: follow the dataviz skill.
-4. Overdue-invoice reminders as notifications (like `syncContractReminders`). Then phase 8.
+**Phase 7 done (Dec 1 2026)** — analytics and finances. Engine `src/lib/delivery/finance.ts` (invoice states
+DRAFT/OPEN/PARTIAL/PAID/OVERDUE/VOID; invoiced (accrual, ex-tax) kept apart from received (cash); gross profit =
+invoiced − direct costs (payroll, fuel, maintenance); net operating profit = invoiced − all expenses). Tables
+`DeliveryInvoice` / `DeliveryPayment` / `DeliveryExpense` (live). Server `src/lib/server/delivery/finance.ts`
+(issue/void/payment are confirmed, owner/admin only; issued invoices are voided not deleted; payments capped at
+the balance) and `analytics.ts` (overview metrics, overdue-invoice reminders when Delivery AI is opened). Pages
+`src/app/delivery/analytics/*`: overview, finances (invoices, payments, expenses), revenue (chart: invoiced vs
+received), expenses (by category), reports (month/quarter/year + CSV at `/api/delivery/reports?g=`), client
+performance, forecasts (contract revenue + 3-month average costs; labelled estimates). Chart component
+`src/components/delivery/bar-chart.tsx` (dataviz reference palette slots 1–2). Employees/vehicles/jobs metrics
+say "phase 8 / 10". Tests: `tests/unit/delivery-finance.test.ts`, `tests/integration/delivery-finance.test.ts`.
+**Next: phase 8** (employees, vehicles, scheduling with conflict checks).
