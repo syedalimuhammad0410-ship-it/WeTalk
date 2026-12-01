@@ -97,7 +97,7 @@ function Sidebar({ user, workspace, onClose }: { user: { name: string }; workspa
 function Section({ s, active }: { s: DeliverySection; active: (h: string) => boolean }) {
   const Icon = ICONS[s.icon];
   const childActive = s.items?.some((i) => active(i.href)) ?? false;
-  const [open, setOpen] = useState(childActive);
+  const [open, setOpen] = useState(true);
   const row = "group relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors";
   const on = "bg-white/[0.07] text-white before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-orange-500";
   const off = "text-sidebar-muted hover:bg-sidebar-active/70 hover:text-sidebar-fg";
