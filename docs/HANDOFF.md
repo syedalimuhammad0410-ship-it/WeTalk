@@ -177,4 +177,23 @@ received), expenses (by category), reports (month/quarter/year + CSV at `/api/de
 performance, forecasts (contract revenue + 3-month average costs; labelled estimates). Chart component
 `src/components/delivery/bar-chart.tsx` (dataviz reference palette slots 1–2). Employees/vehicles/jobs metrics
 say "phase 8 / 10". Tests: `tests/unit/delivery-finance.test.ts`, `tests/integration/delivery-finance.test.ts`.
-**Next: phase 8** (employees, vehicles, scheduling with conflict checks).
+- **Look (Dec 1 2026)**: owner asked for a WebScout-like white / black / orange look. `.delivery-theme` in
+  `globals.css` switches `--accent` to orange only while a Delivery page is open; black sidebar, breadcrumb
+  header with orange line (`src/components/delivery/delivery-shell.tsx`). Use orange (not teal) for Delivery UI.
+
+**Phase 8 (started Dec 1 2026)**: done — pure conflict checks `src/lib/delivery/scheduling.ts`
+(`shiftConflicts`: employee/vehicle overlaps, unavailability, inactive employee, vehicle out of service;
+`staffingShortages` per contract day) + `tests/unit/delivery-scheduling.test.ts`. Remaining:
+1. Tables (new only; owner OKs live SQL first): `DeliveryEmployee` (name, phone, email, position, status
+   ACTIVE/INACTIVE, startDate, payRate + payType, licenceClass/expiry, insuranceVerifiedAt, qualifications
+   Json, notes), `DeliveryAvailability` (ownerType EMPLOYEE|VEHICLE, ownerId, start, end, reason),
+   `DeliveryVehicle` (code, registration, type, capacity, status ACTIVE/OUT_OF_SERVICE, insurer, insuranceExpiry,
+   nextMaintenanceAt, notes), `DeliveryMaintenance` (vehicleId, date, description, cost → also an expense),
+   `DeliveryShift` (contractId, employeeId?, vehicleId?, start, end, notes). Employee documents can reuse
+   `DeliveryDocument` (add employeeId/vehicleId columns). Pay-rate changes need confirmation (payroll rule).
+2. Server module: CRUD with audit log; saving a shift runs `shiftConflicts` and refuses unless the owner
+   confirms ("assign anyway"); deleting people/vehicles confirmed and blocked while they have future shifts.
+3. Pages `/delivery/operations/{employees,vehicles,scheduling}` (remove `phase: 8` in nav.ts): profiles,
+   availability, assignments; scheduling = week grid per contract with shortages and conflict warnings.
+4. Overview: employee/vehicle counts and availability; reminders for insurance expiry and maintenance due.
+Then phase 9 (communications via the owner's Claude computer-use WhatsApp, see the spec addendum).
