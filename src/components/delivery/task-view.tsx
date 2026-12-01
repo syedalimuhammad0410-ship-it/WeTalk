@@ -57,7 +57,7 @@ export function DeliveryTaskView({ id }: { id: string }) {
           <span className="text-xs text-muted">created <RelTime d={t.createdAt} />{t.finishedAt && <> · finished <RelTime d={t.finishedAt} /></>}</span>
         </div>
         {t.status === "QUEUED" && !t.claimedAt && (
-          <p className="mt-3 rounded-lg bg-teal-600/10 px-3 py-2 text-sm text-teal-900 dark:text-teal-100">In your Claude (with the WebScout AI connector), say: <b>“Run my WebScout task {short}”</b>. Progress shows here live.</p>
+          <p className="mt-3 rounded-lg bg-orange-600/10 px-3 py-2 text-sm text-orange-900 dark:text-orange-100">In your Claude (with the WebScout AI connector), say: <b>“Run my WebScout task {short}”</b>. Progress shows here live.</p>
         )}
         <Progress className="mt-4" value={t.progress} label={t.progressMessage ?? undefined} />
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">

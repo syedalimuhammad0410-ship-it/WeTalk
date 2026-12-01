@@ -18,7 +18,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <PageHeader eyebrow="Delivery Analytics" title="Profit and reports" description="Gross profit = invoiced − direct costs (payroll, fuel, maintenance). Net operating profit = invoiced − all operating expenses. Cash flow = money received − expenses. Not an accounting or tax system." actions={<a className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-subtle" href={`/api/delivery/reports?g=${g}`}><Download className="h-4 w-4" /> CSV</a>} />
       <div className="flex gap-2 text-sm">
-        {(["month", "quarter", "year"] as const).map((x) => <Link key={x} href={`?g=${x}`} className={`rounded-full px-3 py-1 ${g === x ? "bg-teal-600 text-white" : "bg-subtle text-muted hover:text-fg"}`}>{x === "month" ? "Monthly" : x === "quarter" ? "Quarterly" : "Annual"}</Link>)}
+        {(["month", "quarter", "year"] as const).map((x) => <Link key={x} href={`?g=${x}`} className={`rounded-full px-3 py-1 ${g === x ? "bg-orange-600 text-white" : "bg-subtle text-muted hover:text-fg"}`}>{x === "month" ? "Monthly" : x === "quarter" ? "Quarterly" : "Annual"}</Link>)}
       </div>
       <Card>
         <div className="overflow-x-auto">

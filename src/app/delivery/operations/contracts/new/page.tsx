@@ -16,7 +16,7 @@ export default async function NewContractPage({ searchParams }: { searchParams: 
     return (
       <div className="space-y-6">
         <PageHeader eyebrow="Contracts" title="New contract" />
-        <EmptyState title="Add a client first" description="Convert a Delivery lead into a client on the lead's page, or add one by hand." action={<Link className="text-teal-700 underline" href="/delivery/operations/clients/new">Add a client</Link>} />
+        <EmptyState title="Add a client first" description="Convert a Delivery lead into a client on the lead's page, or add one by hand." action={<Link className="text-orange-700 underline" href="/delivery/operations/clients/new">Add a client</Link>} />
       </div>
     );
   }

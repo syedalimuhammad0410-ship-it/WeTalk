@@ -28,7 +28,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
       </div>
       <div className="flex flex-wrap gap-2 text-sm">
         {tabs.map((t) => (
-          <Link key={t || "all"} href={t ? `?status=${t.toLowerCase()}` : "?"} className={`rounded-full px-3 py-1 ${filter === t ? "bg-teal-600 text-white" : "bg-subtle text-muted hover:text-fg"}`}>
+          <Link key={t || "all"} href={t ? `?status=${t.toLowerCase()}` : "?"} className={`rounded-full px-3 py-1 ${filter === t ? "bg-orange-600 text-white" : "bg-subtle text-muted hover:text-fg"}`}>
             {t ? STATUS_LABEL[t] : "All"} ({t ? sum.by[t] : sum.total})
           </Link>
         ))}

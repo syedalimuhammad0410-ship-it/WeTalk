@@ -125,7 +125,7 @@ export function Documents({ contractId, docs }: { contractId?: string; docs: { i
         <ul className="divide-y divide-border rounded-lg border border-border">
           {docs.map((d) => (
             <li key={d.id} className="flex items-center gap-3 px-3 py-2">
-              <a href={`/api/delivery/documents/${d.id}`} className="min-w-0 flex-1 truncate font-medium text-teal-700 hover:underline dark:text-teal-300">{d.name}</a>
+              <a href={`/api/delivery/documents/${d.id}`} className="min-w-0 flex-1 truncate font-medium text-orange-700 hover:underline dark:text-orange-300">{d.name}</a>
               {d.contractTitle && <span className="text-xs text-muted">{d.contractTitle}</span>}
               <span className="text-xs text-muted">{d.kind.toLowerCase()} · {Math.max(1, Math.round(d.size / 1024))} KB · {new Date(d.createdAt).toLocaleDateString("en-CA")}</span>
               <button type="button" aria-label={`Delete ${d.name}`} className="rounded p-1 text-muted hover:bg-subtle hover:text-red-600" onClick={() => setDel(d.id)}><Trash2 className="h-4 w-4" /></button>

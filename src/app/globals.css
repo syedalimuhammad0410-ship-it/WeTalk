@@ -144,3 +144,11 @@ body {
 .ws-flash { animation: ws-flash 2.2s ease-out; }
 @keyframes ws-flash { 0%, 30% { background: rgb(var(--accent) / 0.12); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ws-live, .ws-radar, .ws-radar-ring, .ws-feed-new, .ws-pop, .ws-slide-up, .ws-in-left, .ws-in-right, .ws-in-top, .ws-flash, .ws-hub .ring, .ws-marker.is-new .ws-label { animation: none; } }
+
+/* ───────── Delivery AI theme: white workspace, black sidebar, orange accent (only while a Delivery page is open) ───────── */
+html:has(.delivery-theme) { --accent: 234 88 12; --accent-fg: 255 255 255; --bg: 250 250 250; }
+html[data-theme="dark"]:has(.delivery-theme) { --accent: 251 146 60; --accent-fg: 20 12 4; --bg: 10 10 11; }
+.delivery-theme .card-lift { transition: box-shadow .2s, transform .2s, border-color .2s; }
+.delivery-theme .card-lift:hover { box-shadow: 0 10px 30px -12px rgb(234 88 12 / 0.25); border-color: rgb(234 88 12 / 0.35); transform: translateY(-1px); }
+.delivery-brand { background: linear-gradient(135deg, #fb923c 0%, #ea580c 55%, #9a3412 100%); box-shadow: 0 6px 18px -6px rgb(234 88 12 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+.delivery-glow { background: radial-gradient(1200px 300px at 0% 0%, rgb(234 88 12 / 0.07), transparent 60%); }

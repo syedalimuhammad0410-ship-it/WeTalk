@@ -19,7 +19,7 @@ const KIND: Record<string, { label: string; tone: "emerald" | "sky" | "amber" | 
   AI_ESTIMATE: { label: "AI estimate", tone: "violet" },
 };
 const tri = (v: string) => (v === "YES" ? "Yes" : v === "NO" ? "No" : "Unknown");
-const Src = ({ url }: { url?: string | null }) => (url ? <a href={url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 text-xs text-teal-700 hover:underline dark:text-teal-300">source <ExternalLink className="h-3 w-3" /></a> : null);
+const Src = ({ url }: { url?: string | null }) => (url ? <a href={url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 text-xs text-orange-700 hover:underline dark:text-orange-300">source <ExternalLink className="h-3 w-3" /></a> : null);
 
 export default async function DeliveryLeadPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await pageContext();
@@ -39,7 +39,7 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
   const warehouses = l.warehouses as { address: string; sourceUrl: string }[];
   const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
   const rows: [string, React.ReactNode][] = [
-    ["Website", l.website ? <a href={l.website.startsWith("http") ? l.website : `https://${l.website}`} target="_blank" rel="noreferrer noopener" className="text-teal-700 hover:underline dark:text-teal-300">{l.website}</a> : "Unknown"],
+    ["Website", l.website ? <a href={l.website.startsWith("http") ? l.website : `https://${l.website}`} target="_blank" rel="noreferrer noopener" className="text-orange-700 hover:underline dark:text-orange-300">{l.website}</a> : "Unknown"],
     ["Main address", [l.address, l.city, l.region, l.postalCode].filter(Boolean).join(", ") || "Unknown"],
     ["Industry", `${l.industry}${l.subcategory ? ` · ${l.subcategory}` : ""}`],
     ["Products distributed", l.products ?? "Unknown"],
@@ -58,7 +58,7 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
   ];
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={<Link href="/delivery/leads" className="hover:underline">Delivery Leads</Link>} title={l.name} description={`${l.city}${l.region ? `, ${l.region}` : ""} · added ${l.createdAt.toLocaleDateString("en-CA")}${l.taskId ? " by Claude" : ""}`} actions={<div className="flex items-center gap-2"><Badge tone={l.status === "QUALIFIED" ? "teal" : "slate"}>{l.status.toLowerCase()}</Badge>{l.client ? <Link className="text-sm text-teal-700 hover:underline dark:text-teal-300" href={`/delivery/operations/clients/${l.client.id}`}>Open client</Link> : <ConvertLead leadId={l.id} />}</div>} />
+      <PageHeader eyebrow={<Link href="/delivery/leads" className="hover:underline">Delivery Leads</Link>} title={l.name} description={`${l.city}${l.region ? `, ${l.region}` : ""} · added ${l.createdAt.toLocaleDateString("en-CA")}${l.taskId ? " by Claude" : ""}`} actions={<div className="flex items-center gap-2"><Badge tone={l.status === "QUALIFIED" ? "orange" : "slate"}>{l.status.toLowerCase()}</Badge>{l.client ? <Link className="text-sm text-orange-700 hover:underline dark:text-orange-300" href={`/delivery/operations/clients/${l.client.id}`}>Open client</Link> : <ConvertLead leadId={l.id} />}</div>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>
@@ -117,7 +117,7 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
               {lines.map((s) => (
                 <li key={s.key}>
                   <div className="flex justify-between"><span>{s.label}</span><span className="tabular-nums font-medium">{s.points}/{s.max}</span></div>
-                  <div className="mt-1 h-1.5 rounded bg-subtle"><div className="h-1.5 rounded bg-teal-600" style={{ width: `${(s.points / s.max) * 100}%` }} /></div>
+                  <div className="mt-1 h-1.5 rounded bg-subtle"><div className="h-1.5 rounded bg-orange-600" style={{ width: `${(s.points / s.max) * 100}%` }} /></div>
                   {s.reason && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
                   {s.note && <p className="text-xs text-amber-700 dark:text-amber-300">Adjusted: {s.note}</p>}
                 </li>
@@ -130,7 +130,7 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
             <p className="mt-4 font-semibold">Qualification questions</p>
             {list(l.questions).length ? <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">{list(l.questions).map((m, i) => <li key={i}>{m}</li>)}</ol> : <p className="mt-1 text-muted">None listed.</p>}
             <p className="mt-4 font-semibold">Sources</p>
-            <ul className="mt-2 space-y-1">{list(l.sources).map((u) => <li key={u} className="truncate"><a href={u} target="_blank" rel="noreferrer noopener" className="text-teal-700 hover:underline dark:text-teal-300">{u}</a></li>)}</ul>
+            <ul className="mt-2 space-y-1">{list(l.sources).map((u) => <li key={u} className="truncate"><a href={u} target="_blank" rel="noreferrer noopener" className="text-orange-700 hover:underline dark:text-orange-300">{u}</a></li>)}</ul>
           </Card>
         </div>
       </div>

@@ -63,7 +63,7 @@ export default async function DeliveryLeadsPage({ searchParams }: { searchParams
                     <td className="px-3 py-2.5"><ScoreBadge score={l.score} /></td>
                     <td className="px-3 py-2.5 text-muted">{l.confidence?.toLowerCase() ?? "—"}</td>
                     <td className="px-3 py-2.5 text-muted">{[l.email && "email", l.phone && "phone", l._count.contacts && `${l._count.contacts} people`].filter(Boolean).join(" · ") || "—"}</td>
-                    <td className="px-3 py-2.5"><Badge tone={l.status === "QUALIFIED" ? "teal" : "slate"}>{l.status.toLowerCase()}</Badge></td>
+                    <td className="px-3 py-2.5"><Badge tone={l.status === "QUALIFIED" ? "orange" : "slate"}>{l.status.toLowerCase()}</Badge></td>
                   </tr>
                 ))}
               </tbody>

@@ -23,7 +23,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const contacts = k.client.contacts as { name: string | null; title: string | null; email: string | null; phone: string | null }[];
   const renewedFrom = k.renewedFromId ? await db.deliveryContract.findFirst({ where: { id: k.renewedFromId, workspaceId: ctx.workspace.id }, select: { id: true, title: true } }) : null;
   const rows: [string, React.ReactNode][] = [
-    ["Client", <Link key="c" className="text-teal-700 hover:underline dark:text-teal-300" href={`/delivery/operations/clients/${k.clientId}`}>{k.client.name}</Link>],
+    ["Client", <Link key="c" className="text-orange-700 hover:underline dark:text-orange-300" href={`/delivery/operations/clients/${k.clientId}`}>{k.client.name}</Link>],
     ["Monthly value", <span key="v">${k.monthlyValue.toLocaleString("en-CA")} <Badge tone="slate">{BASIS_LABEL[k.valueBasis as Basis] ?? k.valueBasis}</Badge></span>],
     ["Revenue forecast", status === "CANCELLED" || status === "EXPIRED" ? "—" : `About $${Math.round(k.monthlyValue * horizon).toLocaleString("en-CA")} over the next ${Math.round(horizon)} month(s) — estimate${k.endDate ? "" : " (open-ended; 12 months shown)"}`],
     ["Dates", `${day(k.startDate)} → ${k.endDate ? day(k.endDate) : "open-ended"}${k.renewalDate ? ` · renewal ${day(k.renewalDate)}` : ""} · reminders ${k.reminderDays} days ahead`],

@@ -39,7 +39,7 @@ export function SalesPanel(p: Props) {
           <p className="font-semibold">Sales preparation</p>
           <p className="text-sm text-muted">Claude prepares an opportunity estimate, an email sequence and a phone script for {p.leadName}. You review, approve and send.</p>
         </div>
-        {p.activeTask ? <span className="flex items-center gap-2 text-sm">Task in progress <CopyId id={p.activeTask.id.slice(-6)} /> <Link className="text-teal-700 hover:underline dark:text-teal-300" href={`/delivery/tasks/${p.activeTask.id}`}>open</Link></span> : <Button onClick={prepare} loading={busy}><Sparkles className="h-4 w-4" /> Prepare with Claude</Button>}
+        {p.activeTask ? <span className="flex items-center gap-2 text-sm">Task in progress <CopyId id={p.activeTask.id.slice(-6)} /> <Link className="text-orange-700 hover:underline dark:text-orange-300" href={`/delivery/tasks/${p.activeTask.id}`}>open</Link></span> : <Button onClick={prepare} loading={busy}><Sparkles className="h-4 w-4" /> Prepare with Claude</Button>}
       </Card>
       <EstimateCard {...p} />
       <MaterialsCard {...p} />
@@ -154,7 +154,7 @@ function MaterialRow({ m, addresses }: { m: Material; addresses: Address[] }) {
     <div className="space-y-2 p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{title}</span>
-        <Badge tone={m.status === "SENT" ? "emerald" : m.status === "APPROVED" ? "teal" : "slate"}>{m.status === "SENT" ? `sent ${m.sentAt ? new Date(m.sentAt).toLocaleDateString("en-CA") : ""} to ${m.sentTo}` : m.status.toLowerCase()}</Badge>
+        <Badge tone={m.status === "SENT" ? "emerald" : m.status === "APPROVED" ? "orange" : "slate"}>{m.status === "SENT" ? `sent ${m.sentAt ? new Date(m.sentAt).toLocaleDateString("en-CA") : ""} to ${m.sentTo}` : m.status.toLowerCase()}</Badge>
         {m.updatedBy === "CLAUDE" && !locked && <span className="text-xs text-muted">drafted by Claude</span>}
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="ghost" onClick={async () => { await navigator.clipboard.writeText(m.kind === "PHONE_SCRIPT" ? body : `Subject: ${subject}\n\n${body}`).catch(() => {}); toast.success("Copied"); }}><Copy className="h-4 w-4" /> Copy</Button>
@@ -196,7 +196,7 @@ function HistoryCard({ history }: { history: History }) {
           <li key={s.id} className="flex flex-wrap gap-2 px-5 py-2">
             <span className="text-muted">{s.sentAt ? new Date(s.sentAt).toLocaleString("en-CA") : ""}</span>
             <span>{s.kind === "EMAIL" ? "First email" : `Follow-up ${s.step}`} to {s.sentTo}</span>
-            {s.conversationId && <Link href={`/inbox/${s.conversationId}`} className="ml-auto text-teal-700 hover:underline dark:text-teal-300">conversation</Link>}
+            {s.conversationId && <Link href={`/inbox/${s.conversationId}`} className="ml-auto text-orange-700 hover:underline dark:text-orange-300">conversation</Link>}
           </li>
         ))}
         {history.replies.map((r, i) => <li key={`r${i}`} className="px-5 py-2 text-emerald-700 dark:text-emerald-300">Reply received {new Date(r.createdAt).toLocaleString("en-CA")}{r.subject ? `: ${r.subject}` : ""} — answer it from the Inbox.</li>)}

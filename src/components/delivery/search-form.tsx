@@ -62,7 +62,7 @@ export function DeliverySearchForm() {
         <CardHeader title="Industries" description={count ? `${count} industr${count === 1 ? "y" : "ies"} selected` : "Choose one or more; open a category to narrow its subcategories."} action={
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-faint" />
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search industries" aria-label="Search industries" className="h-9 w-52 rounded-lg border border-border bg-surface pl-8 pr-3 text-sm outline-none focus:border-teal-500" />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search industries" aria-label="Search industries" className="h-9 w-52 rounded-lg border border-border bg-surface pl-8 pr-3 text-sm outline-none focus:border-orange-500" />
           </div>
         } />
         <ul className="divide-y divide-border">

@@ -20,7 +20,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   return (
     <div className="space-y-6">
       <PageHeader eyebrow={<Link href="/delivery/operations/clients" className="hover:underline">Clients</Link>} title={c.name} description={[c.city, c.region].filter(Boolean).join(", ") || undefined} actions={<ButtonLink href={`/delivery/operations/contracts/new?clientId=${c.id}`}><Plus className="h-4 w-4" /> New contract</ButtonLink>} />
-      {c.leadId && <p className="text-sm text-muted">Converted from <Link className="text-teal-700 hover:underline dark:text-teal-300" href={`/delivery/leads/${c.leadId}`}>its Delivery lead</Link> (research, estimate and emails are there).</p>}
+      {c.leadId && <p className="text-sm text-muted">Converted from <Link className="text-orange-700 hover:underline dark:text-orange-300" href={`/delivery/leads/${c.leadId}`}>its Delivery lead</Link> (research, estimate and emails are there).</p>}
       <Card>
         <CardHeader title={`Contracts (${c.contracts.length})`} />
         {c.contracts.length === 0 ? <p className="px-5 py-4 text-sm text-muted">No contracts yet.</p> : (
