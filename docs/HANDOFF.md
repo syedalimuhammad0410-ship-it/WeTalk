@@ -34,6 +34,16 @@ npm run dev               # http://localhost:3000
 - `APP_ENCRYPTION_KEY` must be the live one (Render → Environment) or stored Gmail/API credentials won't
   decrypt. Prefer a separate local database for development.
 
+### Working from the owner's PC (current setup, Nov 30 2026)
+
+WebScout is now controlled from the owner's PC (`C:\Users\syeda\New folder\WebScout AI`), not from cloud sessions.
+- Workflow: change → commit → `git push origin ccr-61e46531-ctzwtv` → Render auto-deploys →
+  check `https://webscout-ai-0yku.onrender.com/api/ping`: its `commit` must equal `git rev-parse --short HEAD`.
+  The owner doesn't want the app run on localhost for them.
+- Local tooling only (tests, migration SQL): a portable PostgreSQL 17 in `..\local-db` (`start-db.bat`,
+  user/password `webscout`, port 5432, UTF-8, databases `webscout`, `webscout_test`, `webscout_shadow`).
+  The local `.env` points at it with a local-only `APP_ENCRYPTION_KEY`; it never touches the live database.
+
 ### Database migrations
 
 `prisma/migrations/*`. Locally: `npx prisma migrate deploy`. In production they were applied through the
