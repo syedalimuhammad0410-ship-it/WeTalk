@@ -192,3 +192,21 @@ Not done yet: maintenance-history UI (server `addMaintenance` exists, no form), 
 communication history, attendance/performance, overview employee/vehicle counts, insurance/maintenance
 reminders as notifications, drag-and-drop schedule editing.
 Then phase 9 (communications via the owner's Claude computer-use WhatsApp, see the spec addendum).
+
+## 8. Delivery AI platform rebuild (Dec 3 2026)
+
+Owner asked for every business function as its own page and route on a full-width, enterprise-style layout.
+Live routes (each its own page, `src/app/delivery/...`): `/delivery` (Workspace › Business Overview command
+centre), `/delivery/leads` (CRM: pipeline drag-and-drop, table, follow-ups, manual leads, salesperson, convert
+to client) + `/leads/[id]`, `/leads/new`; Analytics `/delivery/analytics/{overview,finances,revenue,expenses,
+reports,clients,forecasts}`; Operations `/delivery/operations/{contracts,clients,employees,vehicles,scheduling,
+tasks,communications,documents}` with profiles `clients/[id]`, `employees/[id]`, `vehicles/[id]`,
+`contracts/[id]`; `/delivery/tracking`; `/delivery/assistant`; `/delivery/settings`; `/delivery/search`.
+Shell `src/components/delivery/delivery-shell.tsx` (groups in `src/lib/delivery/nav.ts`); page kit
+`src/components/delivery/ui.tsx` (DPage, Kpi, Panel). Migration `20261203010000_delivery_ai_platform` (live).
+Server: `crm.ts` (leads), `work.ts` (tasks, messages, jobs), `claude-work.ts` (DELIVERY_MESSAGE and
+DELIVERY_ASSISTANT task types; MCP `record_employee_message`, `get_delivery_data`, `create_operational_task`),
+`command-centre.ts`. One API `POST /api/delivery/work` for tasks/messages/jobs/assistant.
+Not done: live GPS (manual locations only, labelled), automatic WhatsApp inbound without a Claude task (replies
+arrive when Claude reports them or are logged by hand), employee attendance/performance records beyond
+delivery stats, drag-and-drop schedule editing, invoice "Create" quick action doesn't pre-open the dialog.

@@ -6,7 +6,7 @@ import { BarChart } from "@/components/delivery/bar-chart";
 import { DPage, Kpi, Panel, Empty, money } from "@/components/delivery/ui";
 import { RelTime } from "@/components/ui/time";
 
-export const metadata = { title: "Business Overview" };
+export const metadata = { title: { absolute: "Business Overview · Delivery AI" } };
 
 /** Workspace › Business Overview: the courier business command centre. */
 export default async function BusinessOverviewPage() {
