@@ -210,3 +210,18 @@ DELIVERY_ASSISTANT task types; MCP `record_employee_message`, `get_delivery_data
 Not done: live GPS (manual locations only, labelled), automatic WhatsApp inbound without a Claude task (replies
 arrive when Claude reports them or are logged by hand), employee attendance/performance records beyond
 delivery stats, drag-and-drop schedule editing, invoice "Create" quick action doesn't pre-open the dialog.
+
+## 9. Autonomous prospecting (Dec 3 2026) — see docs/DELIVERY_PROSPECTING_PLAN.md
+Owner choices: free sources only (no Google/Street View spend), research runs while the Live Research page is open
+(Render free plan sleeps), rule-based extraction + the owner's Claude for deeper research (no Gemini).
+Live: `/delivery/prospecting` (targeting + history), `/delivery/prospecting/live` (dark animated command
+centre; the page calls POST `/api/delivery/prospecting` {action:"tick"} every ~1.5 s), `/delivery/integrations`,
+facility panel on `/delivery/leads/[id]`. Engine: `src/lib/server/delivery/prospecting.ts` (stages stored on
+`DeliveryLead.researchStage`; `DeliveryProspectRun` counters; batched Overpass with 3 mirrors; 6 h page cache).
+Measured locally (Dec 3): 11 Mississauga packaging companies discovered, 9 fully researched in ~4 min — bottleneck
+is the public Overpass server (~30–40 s/query). Network smoke test: `RUN_NETWORK_TESTS=1 npx vitest run
+tests/integration/delivery-prospecting-live.test.ts`.
+Next: (1) many OSM records lack a website → add a website-finding step (owner's Claude/Chrome task per batch,
+or a search API if the owner approves one); (2) logos (favicon/og:image) and a richer people extractor
+(LinkedIn only via the owner's Claude — never scraped); (3) Google Places/Street View behind a daily cap if the
+owner adds a working key; (4) always-on runs if Render is upgraded (move tick into the job runner).

@@ -8,6 +8,7 @@ import type { ScoreLine } from "@/lib/delivery/scoring";
 import { EstimateInputs } from "@/lib/delivery/estimator";
 import { costsFor, outreachHistory, sendableAddresses } from "@/lib/server/delivery/sales";
 import { SalesPanel } from "@/components/delivery/sales-panel";
+import { FacilityPanel } from "@/components/delivery/facility-panel";
 import { ConvertLead } from "@/components/delivery/contracts-ui";
 
 export const metadata = { title: "Prospect" };
@@ -134,6 +135,7 @@ export default async function DeliveryLeadPage({ params }: { params: Promise<{ i
           </Card>
         </div>
       </div>
+      <FacilityPanel lead={{ id: l.id, name: l.name, lat: l.lat, lng: l.lng, city: l.city, address: l.address, website: l.website, phone: l.phone, facility: l.facility as Record<string, unknown>, photos: l.photos as { url: string; kind: string; source?: string }[], osmRef: l.osmRef, researchStage: l.researchStage, lastVerifiedAt: l.lastVerifiedAt?.toISOString() ?? null }} />
       <SalesPanel
         leadId={l.id}
         leadName={l.name}
