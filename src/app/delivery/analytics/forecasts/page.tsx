@@ -4,6 +4,7 @@ import { financeData } from "@/lib/server/delivery/finance";
 import { periodReport, periods } from "@/lib/delivery/finance";
 import { contractStatus, contractSummary } from "@/lib/delivery/contracts";
 import { PageHeader, Card, Alert, Stat } from "@/components/ui/misc";
+import { BarChart } from "@/components/delivery/bar-chart";
 
 export const metadata = { title: "Forecasts" };
 const $ = (n: number) => `$${Math.round(n).toLocaleString("en-CA")}`;
@@ -25,6 +26,8 @@ export default async function ForecastsPage() {
     const costs = payroll + vehicle + other;
     return { label: from.toLocaleDateString("en-CA", { month: "short", year: "numeric", timeZone: "UTC" }), revenue, costs, profit: revenue - costs, drivers: active.reduce((s, k) => s + k.driversRequired, 0), vehicles: active.reduce((s, k) => s + k.vehiclesRequired, 0) };
   });
+  let cum = 0;
+  const proj = months.map((m) => { cum += m.profit; return { ...m, cash: cum }; });
   const sum = contractSummary(contracts, now);
   const noCosts = past.every((r) => r.expenses === 0);
   return (
@@ -37,11 +40,12 @@ export default async function ForecastsPage() {
         <Stat label="Other expenses / month" value={$(other)} />
         <Stat label="Contract revenue, next 12 months" value={$(months.reduce((s, m) => s + m.revenue, 0))} hint={`${sum.by.ACTIVE} active, ${sum.by.UPCOMING} upcoming`} />
       </div>
+      <Card className="p-5"><BarChart title="Projected revenue vs costs (estimate, next 12 months)" height={220} series={[{ key: "revenue", label: "Projected revenue" }, { key: "costs", label: "Projected costs" }]} rows={proj.map((m) => ({ label: m.label, values: { revenue: m.revenue, costs: m.costs } }))} /></Card>
       <Card>
         <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-5 py-2">Month (estimate)</th><th className="px-3 py-2 text-right">Contract revenue</th><th className="px-3 py-2 text-right">Expected costs</th><th className="px-3 py-2 text-right">Expected operating profit</th><th className="px-3 py-2 text-right">Drivers needed</th><th className="px-3 py-2 text-right">Vehicles needed</th></tr></thead>
+          <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-5 py-2">Month (estimate)</th><th className="px-3 py-2 text-right">Contract revenue</th><th className="px-3 py-2 text-right">Expected costs</th><th className="px-3 py-2 text-right">Expected operating profit</th><th className="px-3 py-2 text-right">Drivers needed</th><th className="px-3 py-2 text-right">Vehicles needed</th><th className="px-3 py-2 text-right">Cumulative cash flow</th></tr></thead>
           <tbody className="divide-y divide-border">
-            {months.map((m) => <tr key={m.label}><td className="px-5 py-2">{m.label}</td><td className="px-3 py-2 text-right tabular-nums">{$(m.revenue)}</td><td className="px-3 py-2 text-right tabular-nums">{$(m.costs)}</td><td className={`px-3 py-2 text-right tabular-nums ${m.profit < 0 ? "text-red-700 dark:text-red-300" : ""}`}>{$(m.profit)}</td><td className="px-3 py-2 text-right">{m.drivers}</td><td className="px-3 py-2 text-right">{m.vehicles}</td></tr>)}
+            {proj.map((m) => <tr key={m.label}><td className="px-5 py-2">{m.label}</td><td className="px-3 py-2 text-right tabular-nums">{$(m.revenue)}</td><td className="px-3 py-2 text-right tabular-nums">{$(m.costs)}</td><td className={`px-3 py-2 text-right tabular-nums ${m.profit < 0 ? "text-red-700 dark:text-red-300" : ""}`}>{$(m.profit)}</td><td className="px-3 py-2 text-right">{m.drivers}</td><td className="px-3 py-2 text-right">{m.vehicles}</td><td className={`px-3 py-2 text-right tabular-nums ${m.cash < 0 ? "text-red-700 dark:text-red-300" : ""}`}>{$(m.cash)}</td></tr>)}
           </tbody>
         </table>
       </Card>
