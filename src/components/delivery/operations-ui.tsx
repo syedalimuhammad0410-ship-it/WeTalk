@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/client";
@@ -41,7 +42,7 @@ export function ResourceTable({ kind, rows, fields, columns }: { kind: "employee
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
                 <tr key={String(r.id)} className="hover:bg-subtle/60">
-                  {columns.map((c) => <td key={c.key} className="px-4 py-2">{c.key === "status" ? <Badge tone={r.status === "ACTIVE" ? "emerald" : "slate"}>{String(r.status).toLowerCase().replace(/_/g, " ")}</Badge> : (r[c.key] ?? "—")}</td>)}
+                  {columns.map((c) => <td key={c.key} className="px-4 py-2">{c.key === (kind === "employee" ? "name" : "code") ? <Link href={`/delivery/operations/${kind}s/${r.id}`} className="font-medium text-fg hover:text-orange-700 hover:underline">{String(r[c.key])}</Link> : c.key === "status" ? <Badge tone={r.status === "ACTIVE" ? "emerald" : "slate"}>{String(r.status).toLowerCase().replace(/_/g, " ")}</Badge> : (r[c.key] ?? "—")}</td>)}
                   <td className="whitespace-nowrap px-4 py-2 text-right">
                     <Button size="sm" variant="ghost" onClick={() => setEdit(r)}>Edit</Button>
                     <Button size="sm" variant="ghost" onClick={() => setAway(String(r.id))}>Unavailable…</Button>

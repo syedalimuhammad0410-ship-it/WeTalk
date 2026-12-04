@@ -20,6 +20,7 @@ export const EmployeeInput = z.object({
   code: z.string().trim().min(1).max(20), name: z.string().trim().min(2).max(120), phone: opt(40), email: opt(200), position: z.string().trim().max(80).default("Driver"),
   status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"), startDate: optDate, payRate: z.coerce.number().min(0).max(100000).optional().nullable(), payType: z.enum(["HOURLY", "SALARY", "PER_DELIVERY"]).default("HOURLY"),
   licenceClass: opt(20), licenceExpiry: optDate, insuranceVerifiedAt: optDate, qualifications: z.string().trim().max(1000).default(""), notes: opt(2000),
+  defaultVehicleId: opt(40),
 });
 export const VehicleInput = z.object({
   code: z.string().trim().min(1).max(20), registration: opt(20), type: z.string().trim().max(60).default("Van"), capacity: z.string().trim().max(120).default(""),
@@ -29,7 +30,9 @@ export const ShiftInput = z.object({ contractId: z.string().min(5).max(40), empl
   .refine((s) => s.end > s.start, { message: "A shift must end after it starts.", path: ["end"] })
   .refine((s) => s.employeeId || s.vehicleId, { message: "Assign a driver, a vehicle or both." });
 
-export async function saveEmployee(c: Ctx, input: z.infer<typeof EmployeeInput>, id?: string, confirmPayChange = false) {
+export async function saveEmployee(c: Ctx, raw: z.input<typeof EmployeeInput>, id?: string, confirmPayChange = false) {
+  const input = EmployeeInput.parse(raw);
+  if (input.defaultVehicleId && !(await db.deliveryVehicle.findFirst({ where: { id: input.defaultVehicleId, workspaceId: c.workspaceId }, select: { id: true } }))) throw new AppError("NOT_FOUND", "Vehicle not found.");
   const dup = await db.deliveryEmployee.findUnique({ where: { workspaceId_code: { workspaceId: c.workspaceId, code: input.code } } });
   if (dup && dup.id !== id) throw new AppError("CONFLICT", `Employee ID ${input.code} is already used by ${dup.name}.`);
   if (id) {

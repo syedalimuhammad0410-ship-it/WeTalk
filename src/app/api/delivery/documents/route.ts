@@ -8,6 +8,6 @@ export const POST = api({ permission: "leads.edit" }, async (req, ctx) => {
   const file = form?.get("file");
   if (!form || !(file instanceof File)) throw new AppError("VALIDATION", "Choose a file to upload.");
   const contractId = String(form.get("contractId") ?? "") || null;
-  const doc = await addDocument({ workspaceId: ctx.workspace.id, userId: ctx.user.id }, { contractId, name: file.name, kind: String(form.get("kind") ?? "OTHER"), mimeType: file.type, data: Buffer.from(await file.arrayBuffer()) });
+  const doc = await addDocument({ workspaceId: ctx.workspace.id, userId: ctx.user.id }, { contractId, employeeId: String(form.get("employeeId") ?? "") || null, vehicleId: String(form.get("vehicleId") ?? "") || null, clientId: String(form.get("clientId") ?? "") || null, name: file.name, kind: String(form.get("kind") ?? "OTHER"), mimeType: file.type, data: Buffer.from(await file.arrayBuffer()) });
   return { document: doc };
 });

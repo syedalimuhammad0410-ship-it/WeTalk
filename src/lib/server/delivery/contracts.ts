@@ -174,14 +174,16 @@ const MAX_FILE = 5 * 1024 * 1024;
 const MAX_TOTAL = 100 * 1024 * 1024;
 const TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"];
 
-export async function addDocument(c: Ctx, f: { contractId: string | null; name: string; kind: string; mimeType: string; data: Buffer }) {
+export async function addDocument(c: Ctx, f: { contractId: string | null; employeeId?: string | null; vehicleId?: string | null; clientId?: string | null; name: string; kind: string; mimeType: string; data: Buffer }) {
   if (!TYPES.includes(f.mimeType)) throw new AppError("VALIDATION", "Upload a PDF, image, Word or text file.");
   if (f.data.length > MAX_FILE) throw new AppError("VALIDATION", "Files can be at most 5 MB.");
   if (f.contractId) await contractFor(c, f.contractId);
+  if (f.employeeId && !(await db.deliveryEmployee.findFirst({ where: { id: f.employeeId, workspaceId: c.workspaceId }, select: { id: true } }))) throw new AppError("NOT_FOUND", "Employee not found.");
+  if (f.vehicleId && !(await db.deliveryVehicle.findFirst({ where: { id: f.vehicleId, workspaceId: c.workspaceId }, select: { id: true } }))) throw new AppError("NOT_FOUND", "Vehicle not found.");
   const used = await db.deliveryDocument.aggregate({ where: { workspaceId: c.workspaceId }, _sum: { size: true } });
   if ((used._sum.size ?? 0) + f.data.length > MAX_TOTAL) throw new AppError("VALIDATION", "Document storage is full (100 MB). Delete old documents first.");
-  const kind = ["CONTRACT", "INSURANCE", "LICENCE", "INVOICE", "OTHER"].includes(f.kind) ? f.kind : "OTHER";
-  const doc = await db.deliveryDocument.create({ data: { workspaceId: c.workspaceId, contractId: f.contractId, name: f.name.slice(0, 200), kind, mimeType: f.mimeType, size: f.data.length, data: new Uint8Array(f.data), uploadedById: c.userId }, select: { id: true, name: true } });
+  const kind = ["CONTRACT", "INSURANCE", "LICENCE", "INVOICE", "EMPLOYEE", "VEHICLE", "OTHER"].includes(f.kind) ? f.kind : "OTHER";
+  const doc = await db.deliveryDocument.create({ data: { workspaceId: c.workspaceId, contractId: f.contractId, employeeId: f.employeeId ?? null, vehicleId: f.vehicleId ?? null, clientId: f.clientId ?? null, name: f.name.slice(0, 200), kind, mimeType: f.mimeType, size: f.data.length, data: new Uint8Array(f.data), uploadedById: c.userId }, select: { id: true, name: true } });
   await log(c, "document_uploaded", `Uploaded ${doc.name}`, { documentId: doc.id, contractId: f.contractId });
   return doc;
 }

@@ -91,7 +91,7 @@ export function ContractActions({ id, status, approved, hasEnd }: { id: string; 
 }
 
 /** Upload a document (optionally to a contract) and list/delete them. */
-export function Documents({ contractId, docs }: { contractId?: string; docs: { id: string; name: string; kind: string; size: number; createdAt: string; contractTitle?: string | null }[] }) {
+export function Documents({ contractId, employeeId, vehicleId, docs }: { contractId?: string; employeeId?: string; vehicleId?: string; docs: { id: string; name: string; kind: string; size: number; createdAt: string; contractTitle?: string | null }[] }) {
   const router = useRouter();
   const toast = useToast();
   const [kind, setKind] = useState("CONTRACT");
@@ -102,6 +102,8 @@ export function Documents({ contractId, docs }: { contractId?: string; docs: { i
     fd.set("file", file);
     fd.set("kind", kind);
     if (contractId) fd.set("contractId", contractId);
+    if (employeeId) fd.set("employeeId", employeeId);
+    if (vehicleId) fd.set("vehicleId", vehicleId);
     setBusy(true);
     try {
       const res = await fetch("/api/delivery/documents", { method: "POST", body: fd, headers: { "X-Requested-With": "webscout" } });
@@ -114,7 +116,7 @@ export function Documents({ contractId, docs }: { contractId?: string; docs: { i
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Select aria-label="Document type" value={kind} onChange={(e) => setKind(e.target.value)} className="w-40">{["CONTRACT", "INSURANCE", "LICENCE", "INVOICE", "OTHER"].map((k) => <option key={k} value={k}>{k.toLowerCase()}</option>)}</Select>
+        <Select aria-label="Document type" value={kind} onChange={(e) => setKind(e.target.value)} className="w-40">{["CONTRACT", "INSURANCE", "LICENCE", "INVOICE", "EMPLOYEE", "VEHICLE", "OTHER"].map((k) => <option key={k} value={k}>{k.toLowerCase()}</option>)}</Select>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 font-medium hover:bg-subtle">
           <Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Upload file"}
           <input type="file" className="sr-only" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.doc,.docx" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
