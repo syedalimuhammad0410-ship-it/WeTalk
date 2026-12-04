@@ -14,5 +14,5 @@ export default async function DeliveryLayout({ children }: { children: React.Rea
   // Contract start / renewal / end reminders become in-app notifications (once per date).
   await syncContractReminders(ctx.workspace.id).catch(() => 0);
   await syncInvoiceReminders(ctx.workspace.id).catch(() => 0);
-  return <DeliveryShell user={{ name: ctx.user.name }} workspace={{ name: ctx.workspace.name }}>{children}</DeliveryShell>;
+  return <DeliveryShell user={{ name: ctx.user.name, email: ctx.user.email }} workspace={{ name: ctx.workspace.name }}>{children}</DeliveryShell>;
 }

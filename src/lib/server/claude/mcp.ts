@@ -11,6 +11,7 @@ import { claimTask, completeTask, isGloballyPaused, PERMISSIONS, reportError, re
 import { DeliveryLeadItem, searchDeliveryLeads, submitDeliveryLeads } from "../delivery/leads";
 import { SalesMaterialsInput, submitDeliveryEstimate, submitSalesMaterials } from "../delivery/sales";
 import { EstimateInputs } from "../../delivery/estimator";
+import { DATA_SECTIONS, RecordMessageInput, createOperationalTask, deliveryData, recordEmployeeMessage } from "../delivery/claude-work";
 import { BusinessItem, ContactItem, createEmailDraft, FactItem, leadProfile, searchLeads, submitBusinesses, submitContacts, submitFacts } from "./results";
 
 /**
@@ -175,6 +176,34 @@ export const TOOLS: ToolDef[] = [
     run: async (a, { conn }) => {
       const task = (await taskForWrite(conn, a.task_id))!;
       return once(conn, a.idempotency_key, "submit_sales_materials", task.id, () => submitSalesMaterials(conn, task, a.lead_id, a.materials));
+    },
+  }),
+  tool({
+    name: "record_employee_message",
+    title: "Report an employee message (Delivery AI)",
+    description: "DELIVERY_MESSAGE tasks only: report what really happened after you tried to send the message — outcome \"sent\" or \"failed\" (with error) — plus any replies the employee already sent in that conversation. Never report sent unless you actually sent it.",
+    schema: z.object({ task_id: taskId, idempotency_key: idemKey, result: RecordMessageInput }),
+    run: async (a, { conn }) => {
+      const task = (await taskForWrite(conn, a.task_id))!;
+      return once(conn, a.idempotency_key, "record_employee_message", task.id, () => recordEmployeeMessage(conn, task, a.result));
+    },
+  }),
+  tool({
+    name: "get_delivery_data",
+    title: "Read Delivery AI business data",
+    description: "Read-only access to the user's Delivery AI data for answering assistant requests: choose sections (overview, leads, clients, contracts, finances, employees, vehicles, schedule, tasks, jobs, messages).",
+    schema: z.object({ sections: z.array(z.enum(DATA_SECTIONS)).min(1).max(11) }),
+    readOnly: true,
+    run: async (a, { conn }) => deliveryData(conn.workspaceId, a.sections),
+  }),
+  tool({
+    name: "create_operational_task",
+    title: "Create a Delivery AI operational task",
+    description: "Add a to-do to Delivery AI's Operational Tasks (e.g. a follow-up the user should do). Internal only — doesn't contact anyone.",
+    schema: z.object({ task_id: taskId.optional(), idempotency_key: idemKey, title: z.string().trim().min(2).max(200), description: z.string().trim().max(4000).optional(), priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(), due_at: z.string().datetime().optional() }),
+    run: async (a, { conn }) => {
+      const task = await taskForWrite(conn, a.task_id);
+      return once(conn, a.idempotency_key, "create_operational_task", task?.id ?? null, () => createOperationalTask(conn, task, a));
     },
   }),
   tool({

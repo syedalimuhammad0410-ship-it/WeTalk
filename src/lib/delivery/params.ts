@@ -36,3 +36,15 @@ export function taskStatusLabel(status: string, claimed: boolean) {
 
 /** Delivery tasks that were never picked up expire after this many days. */
 export const DELIVERY_TASK_EXPIRY_DAYS = 14;
+
+/** DELIVERY_MESSAGE: the owner asks their own Claude (computer use) to send one message to an employee. */
+export const DeliveryMessageParams = z.object({
+  employeeId: z.string().min(5).max(40),
+  channel: z.enum(["WHATSAPP", "SMS", "EMAIL", "PHONE", "NOTE"]),
+  body: z.string().trim().min(1).max(4000),
+});
+
+/** DELIVERY_ASSISTANT: a request to the AI Assistant, answered by the owner's Claude with read access to Delivery AI. */
+export const DeliveryAssistantParams = z.object({
+  request: z.string().trim().min(3).max(4000),
+});

@@ -1,135 +1,170 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bot, ChevronDown, LogOut, Map, Menu, Settings, Target, Truck, Wrench, X } from "lucide-react";
+import {
+  BarChart3, Bot, Briefcase, CalendarClock, ChevronDown, ChevronRight, CircleDollarSign, ClipboardList, Compass, FileBarChart, FileSignature, FileText,
+  LayoutDashboard, LineChart, LogOut, Map as MapIcon, Menu, MessagesSquare, PieChart, Plus, Receipt, Search, Settings, Target, TrendingUp, Truck, UserRound, Users, X,
+} from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 import { apiFetch } from "@/lib/client";
-import { DELIVERY_NAV, type DeliverySection } from "@/lib/delivery/nav";
+import { DELIVERY_NAV, isActive, navFor, type NavIcon } from "@/lib/delivery/nav";
 import { AppSwitcher } from "../shell/app-switcher";
 import { NotificationsMenu } from "../shell/notifications";
 import { ThemeToggle } from "../shell/theme-toggle";
 
-const ICONS = { leads: Target, analytics: BarChart3, operations: Wrench, tracking: Map, assistant: Bot, settings: Settings } as const;
+const ICONS: Record<NavIcon, typeof Truck> = {
+  overview: LayoutDashboard, leads: Target, analytics: BarChart3, finances: CircleDollarSign, revenue: TrendingUp, expenses: Receipt, reports: FileBarChart,
+  clientPerf: PieChart, forecasts: LineChart, contracts: FileSignature, clients: Briefcase, employees: Users, vehicles: Truck, scheduling: CalendarClock,
+  tasks: ClipboardList, comms: MessagesSquare, documents: FileText, tracking: MapIcon, assistant: Bot, settings: Settings,
+};
 
-/** Delivery AI's own shell: black sidebar, white workspace, orange accent (see `.delivery-theme` in globals.css). */
-export function DeliveryShell({ user, workspace, children }: { user: { name: string }; workspace: { name: string }; children: React.ReactNode }) {
+const QUICK = [
+  { href: "/delivery/leads?new=1", label: "New lead" },
+  { href: "/delivery/leads/new", label: "Find leads with Claude" },
+  { href: "/delivery/operations/contracts/new", label: "New contract" },
+  { href: "/delivery/analytics/finances?new=invoice", label: "New invoice" },
+  { href: "/delivery/operations/scheduling", label: "Schedule a shift" },
+  { href: "/delivery/tracking?new=1", label: "New delivery job" },
+  { href: "/delivery/operations/tasks?new=1", label: "New task" },
+];
+
+/** Delivery AI's shell: charcoal sidebar, light full-width workspace, orange accent (`.delivery-theme`). */
+export function DeliveryShell({ user, workspace, children }: { user: { name: string; email: string }; workspace: { name: string }; children: React.ReactNode }) {
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [pathname]);
-  const crumb = DELIVERY_NAV.flatMap((s) => (s.items ?? []).map((i) => ({ href: i.href, label: i.label, section: s.label })).concat(s.href ? [{ href: s.href, label: s.label, section: "" }] : [])).find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const here = navFor(pathname);
   return (
-    <div className="delivery-theme min-h-screen lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
-        <Sidebar user={user} workspace={workspace} />
-      </aside>
+    <div className="delivery-theme min-h-screen lg:pl-[260px]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] lg:block"><Sidebar workspace={workspace} /></aside>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setDrawer(false)} aria-hidden />
-          <div className="absolute inset-y-0 left-0 w-[86%] max-w-xs animate-fade-in">
-            <Sidebar user={user} workspace={workspace} onClose={() => setDrawer(false)} />
-          </div>
+          <div className="absolute inset-y-0 left-0 w-[86%] max-w-[300px] animate-fade-in"><Sidebar workspace={workspace} onClose={() => setDrawer(false)} /></div>
         </div>
       )}
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur">
-        <div className="flex h-14 items-center gap-2 px-3 sm:px-6">
-          <button className="rounded-lg p-2 text-muted hover:bg-subtle lg:hidden" onClick={() => setDrawer(true)} aria-label="Open navigation">
-            <Menu className="h-5 w-5" />
-          </button>
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="font-semibold text-fg">Delivery AI</span>
-            {crumb?.section && <><span className="text-faint">/</span><span className="truncate text-muted">{crumb.section}</span></>}
-            {crumb && <><span className="text-faint">/</span><span className="truncate font-medium text-fg">{crumb.label}</span></>}
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur">
+        <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <button className="rounded-lg p-2 text-muted hover:bg-subtle lg:hidden" onClick={() => setDrawer(true)} aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
+          <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-[13px] md:flex">
+            <Link href="/delivery" className="text-muted hover:text-fg">Delivery AI</Link>
+            {here && <><ChevronRight className="h-3.5 w-3.5 text-faint" /><span className="text-muted">{here.group}</span><ChevronRight className="h-3.5 w-3.5 text-faint" /><span className="truncate font-semibold text-fg">{here.item.label}</span></>}
           </nav>
+          <GlobalSearch />
           <div className="ml-auto flex items-center gap-1">
+            <QuickActions />
             <ThemeToggle />
             <NotificationsMenu />
+            <UserMenu user={user} workspace={workspace} />
           </div>
         </div>
-        <div className="h-[2px] bg-gradient-to-r from-orange-500 via-orange-400/60 to-transparent" aria-hidden />
       </header>
-      <main id="main" className="delivery-glow mx-auto w-full max-w-[1400px] px-4 pb-16 pt-6 sm:px-6 lg:px-8">{children}</main>
+      <main id="main" className="delivery-glow w-full px-4 pb-16 pt-6 sm:px-6 lg:px-8 2xl:px-10">{children}</main>
     </div>
   );
 }
 
-function Sidebar({ user, workspace, onClose }: { user: { name: string }; workspace: { name: string }; onClose?: () => void }) {
-  const pathname = usePathname();
+function GlobalSearch() {
   const router = useRouter();
-  const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const [q, setQ] = useState("");
+  return (
+    <form role="search" className="relative ml-2 hidden w-full max-w-md sm:block" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/delivery/search?q=${encodeURIComponent(q.trim())}`); }}>
+      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-faint" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search leads, clients, contracts, employees, vehicles, jobs…" aria-label="Search Delivery AI" className="h-9 w-full rounded-lg border border-border bg-subtle/60 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-faint focus:border-orange-500 focus:bg-surface" />
+    </form>
+  );
+}
+
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return { open, setOpen, ref };
+}
+
+function QuickActions() {
+  const m = useMenu();
+  return (
+    <div className="relative" ref={m.ref}>
+      <button type="button" onClick={() => m.setOpen(!m.open)} aria-haspopup="menu" aria-expanded={m.open} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-orange-600 px-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-500">
+        <Plus className="h-4 w-4" /> <span className="hidden md:inline">Create</span>
+      </button>
+      {m.open && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-xl border border-border bg-surface p-1 shadow-pop">
+          {QUICK.map((a) => <Link key={a.href} role="menuitem" href={a.href} onClick={() => m.setOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-subtle">{a.label}</Link>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UserMenu({ user, workspace }: { user: { name: string; email: string }; workspace: { name: string } }) {
+  const m = useMenu();
+  const router = useRouter();
+  return (
+    <div className="relative ml-1" ref={m.ref}>
+      <button type="button" onClick={() => m.setOpen(!m.open)} aria-haspopup="menu" aria-expanded={m.open} aria-label="Account menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500/15 text-[11px] font-semibold text-orange-700 ring-1 ring-inset ring-orange-500/30 dark:text-orange-300">{initials(user.name)}</button>
+      {m.open && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-border bg-surface p-1 shadow-pop">
+          <div className="border-b border-border px-3 py-2.5"><p className="truncate text-sm font-semibold">{user.name}</p><p className="truncate text-xs text-muted">{user.email} · {workspace.name}</p></div>
+          <a role="menuitem" href="/api/apps/switch?to=webscout" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-subtle"><Compass className="h-4 w-4 text-muted" /> Switch to WebScout AI</a>
+          <Link role="menuitem" href="/delivery/settings" onClick={() => m.setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-subtle"><Settings className="h-4 w-4 text-muted" /> Delivery settings</Link>
+          <Link role="menuitem" href="/settings/account" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-subtle"><UserRound className="h-4 w-4 text-muted" /> Account</Link>
+          <button role="menuitem" type="button" onClick={async () => { await apiFetch("/api/auth/logout", { body: {} }).catch(() => {}); router.push("/login"); router.refresh(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-subtle"><LogOut className="h-4 w-4 text-muted" /> Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Sidebar({ workspace, onClose }: { workspace: { name: string }; onClose?: () => void }) {
+  const pathname = usePathname();
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
   return (
     <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-fg">
-      <div className="flex h-16 items-center justify-between px-4">
+      <div className="flex h-14 items-center justify-between px-4">
         <Link href="/delivery" className="flex items-center gap-2.5">
-          <span className="delivery-brand flex h-8 w-8 items-center justify-center rounded-xl text-white"><Truck className="h-[18px] w-[18px]" /></span>
+          <span className="delivery-brand flex h-8 w-8 items-center justify-center rounded-lg text-white"><Truck className="h-[17px] w-[17px]" /></span>
           <span className="leading-tight">
             <span className="block text-[15px] font-semibold tracking-tight text-white">Delivery <span className="text-orange-400">AI</span></span>
-            <span className="block text-[10.5px] uppercase tracking-[0.14em] text-sidebar-muted">Courier operations</span>
+            <span className="block max-w-[150px] truncate text-[10.5px] text-sidebar-muted">{workspace.name}</span>
           </span>
         </Link>
         {onClose && <button onClick={onClose} className="rounded-md p-1.5 text-sidebar-muted hover:bg-sidebar-active" aria-label="Close navigation"><X className="h-5 w-5" /></button>}
       </div>
       <AppSwitcher current="delivery" dark />
-      <nav className="scrollbar-thin flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Delivery AI">
-        {DELIVERY_NAV.map((s) => <Section key={s.label} s={s} active={active} />)}
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pb-4" aria-label="Delivery AI">
+        {DELIVERY_NAV.map((g) => {
+          const groupActive = g.items.some((i) => isActive(pathname, i));
+          const isClosed = closed[g.label] && !groupActive;
+          return (
+            <div key={g.label} className="mt-3 first:mt-1">
+              <button type="button" onClick={() => setClosed({ ...closed, [g.label]: !closed[g.label] })} aria-expanded={!isClosed} className="flex w-full items-center px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-sidebar-muted/80 hover:text-sidebar-fg">
+                {g.label}<ChevronDown className={cn("ml-auto h-3 w-3 transition-transform", isClosed && "-rotate-90")} />
+              </button>
+              {!isClosed && g.items.map((i) => {
+                const a = isActive(pathname, i);
+                const Icon = ICONS[i.icon];
+                return (
+                  <Link key={i.href} href={i.href} aria-current={a ? "page" : undefined} className={cn("group relative flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] font-medium transition-colors", a ? "bg-white/[0.08] text-white" : "text-sidebar-muted hover:bg-white/[0.04] hover:text-sidebar-fg")}>
+                    {a && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-orange-500" aria-hidden />}
+                    <Icon className={cn("h-4 w-4 shrink-0", a ? "text-orange-400" : "text-sidebar-muted group-hover:text-sidebar-fg")} />
+                    <span className="truncate">{i.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
       </nav>
-      <div className="border-t border-sidebar-border p-3">
-        <div className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/20 text-[11px] font-semibold text-orange-300 ring-1 ring-inset ring-orange-400/30">{initials(user.name)}</span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[13px] font-medium text-white">{user.name}</span>
-            <span className="block truncate text-[11px] text-sidebar-muted">{workspace.name}</span>
-          </span>
-          <button
-            aria-label="Sign out"
-            title="Sign out"
-            onClick={async () => { await apiFetch("/api/auth/logout", { body: {} }).catch(() => {}); router.push("/login"); router.refresh(); }}
-            className="rounded-md p-1.5 text-sidebar-muted hover:bg-sidebar-active hover:text-white"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Section({ s, active }: { s: DeliverySection; active: (h: string) => boolean }) {
-  const Icon = ICONS[s.icon];
-  const childActive = s.items?.some((i) => active(i.href)) ?? false;
-  const [open, setOpen] = useState(true);
-  const row = "group relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors";
-  const on = "bg-white/[0.07] text-white before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-orange-500";
-  const off = "text-sidebar-muted hover:bg-sidebar-active/70 hover:text-sidebar-fg";
-  if (s.href) {
-    const a = active(s.href);
-    return (
-      <Link href={s.href} aria-current={a ? "page" : undefined} className={cn(row, a ? on : off)}>
-        <Icon className={cn("h-[18px] w-[18px]", a ? "text-orange-400" : "text-sidebar-muted group-hover:text-sidebar-fg")} /> {s.label}
-        {s.phase && <span className="ml-auto rounded bg-white/5 px-1.5 text-[10px] font-semibold text-sidebar-muted">soon</span>}
-      </Link>
-    );
-  }
-  const expanded = open || childActive;
-  return (
-    <div className="pt-1">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={expanded} className={cn(row, childActive ? "text-white" : off)}>
-        <Icon className={cn("h-[18px] w-[18px]", childActive ? "text-orange-400" : "text-sidebar-muted group-hover:text-sidebar-fg")} /> {s.label}
-        <ChevronDown className={cn("ml-auto h-4 w-4 text-sidebar-muted transition-transform", expanded && "rotate-180")} />
-      </button>
-      {expanded && (
-        <div className="ml-[21px] mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3">
-          {s.items!.map((i) => {
-            const a = active(i.href);
-            return (
-              <Link key={i.href} href={i.href} aria-current={a ? "page" : undefined} className={cn("flex items-center rounded-md px-2 py-1.5 text-[13px] transition-colors", a ? "bg-orange-500/15 font-medium text-orange-200" : "text-sidebar-muted hover:bg-sidebar-active/70 hover:text-sidebar-fg")}>
-                {i.label}
-                {i.phase && <span className="ml-auto text-[10px] text-sidebar-muted/70">soon</span>}
-              </Link>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

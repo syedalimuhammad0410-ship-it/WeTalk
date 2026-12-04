@@ -1,42 +1,48 @@
-/** Delivery AI navigation (owner's spec Part 4). `phase` marks pages not built yet (honest placeholder). */
-export type DeliveryPage = { href: string; label: string; phase?: number; about?: string };
-export type DeliverySection = { label: string; icon: "leads" | "analytics" | "operations" | "tracking" | "assistant" | "settings"; href?: string; items?: DeliveryPage[]; phase?: number; about?: string };
+/** Delivery AI navigation (owner's spec): every item is its own route and page. */
+export type NavIcon =
+  | "overview" | "leads" | "analytics" | "finances" | "revenue" | "expenses" | "reports" | "clientPerf" | "forecasts"
+  | "contracts" | "clients" | "employees" | "vehicles" | "scheduling" | "tasks" | "comms" | "documents" | "tracking" | "assistant" | "settings";
+export type NavItem = { href: string; label: string; icon: NavIcon; exact?: boolean };
+export type NavGroup = { label: string; items: NavItem[] };
 
-export const DELIVERY_NAV: DeliverySection[] = [
-  { label: "Delivery Leads", icon: "leads", href: "/delivery/leads" },
+export const DELIVERY_NAV: NavGroup[] = [
+  { label: "Workspace", items: [{ href: "/delivery", label: "Business Overview", icon: "overview", exact: true }] },
+  { label: "Sales", items: [{ href: "/delivery/leads", label: "Delivery Leads", icon: "leads" }] },
   {
-    label: "Delivery Analytics", icon: "analytics",
+    label: "Analytics",
     items: [
-      { href: "/delivery/analytics/overview", label: "Business overview", about: "Leads, clients, contracts, recurring revenue, expenses, staff, vehicles and alerts — all from real records." },
-      { href: "/delivery/analytics/finances", label: "Finances", about: "Revenue, invoices, payments, payroll, fuel, insurance, maintenance and other expenses; invoiced vs received." },
-      { href: "/delivery/analytics/revenue", label: "Revenue", about: "Invoiced and received revenue by month, client and contract." },
-      { href: "/delivery/analytics/expenses", label: "Expenses", about: "Operating expenses by category, editable by you and the authorised assistant." },
-      { href: "/delivery/analytics/reports", label: "Profit & reports", about: "Gross vs net operating profit, cash flow, monthly / quarterly / annual reports." },
-      { href: "/delivery/analytics/clients", label: "Client performance", about: "Revenue, cost and margin per client and contract." },
-      { href: "/delivery/analytics/forecasts", label: "Forecasts", about: "Clearly labelled estimates of contract revenue, payroll, vehicle costs, profit, staffing and vehicle needs." },
+      { href: "/delivery/analytics/overview", label: "Business Overview", icon: "analytics" },
+      { href: "/delivery/analytics/finances", label: "Finances", icon: "finances" },
+      { href: "/delivery/analytics/revenue", label: "Revenue", icon: "revenue" },
+      { href: "/delivery/analytics/expenses", label: "Expenses", icon: "expenses" },
+      { href: "/delivery/analytics/reports", label: "Profit & Reports", icon: "reports" },
+      { href: "/delivery/analytics/clients", label: "Client Performance", icon: "clientPerf" },
+      { href: "/delivery/analytics/forecasts", label: "Forecasts", icon: "forecasts" },
     ],
   },
   {
-    label: "Delivery Operations", icon: "operations",
+    label: "Operations",
     items: [
-      { href: "/delivery/operations/contracts", label: "Contracts", about: "Active, upcoming, expired and cancelled contracts with detailed profiles, renewals, documents and assignments." },
-      { href: "/delivery/operations/clients", label: "Clients", about: "Clients converted from Delivery Leads without re-typing, with their contracts and contacts." },
-      { href: "/delivery/operations/employees", label: "Employees", about: "Private employee profiles: contact, position, pay, availability, licences, documents, assignments." },
-      { href: "/delivery/operations/vehicles", label: "Vehicles", about: "Registration, capacity, driver, insurance expiry, maintenance, fuel costs and availability." },
-      { href: "/delivery/operations/scheduling", label: "Scheduling", about: "Visual schedule with conflict checks — never assigns into a conflict silently." },
-      { href: "/delivery/operations/communications", label: "Employee communications", phase: 9, about: "WhatsApp-style conversations and notifications through your existing Claude computer-use session, with Claude / human-takeover / approval modes." },
-      { href: "/delivery/operations/tasks", label: "Operational tasks", phase: 9, about: "Admin and operations tasks handled through the Claude task-ID bridge." },
-      { href: "/delivery/operations/documents", label: "Business documents", about: "Contracts, insurance, licences and other business documents." },
+      { href: "/delivery/operations/contracts", label: "Contracts", icon: "contracts" },
+      { href: "/delivery/operations/clients", label: "Clients", icon: "clients" },
+      { href: "/delivery/operations/employees", label: "Employees", icon: "employees" },
+      { href: "/delivery/operations/vehicles", label: "Vehicles", icon: "vehicles" },
+      { href: "/delivery/operations/scheduling", label: "Scheduling", icon: "scheduling" },
+      { href: "/delivery/operations/tasks", label: "Operational Tasks", icon: "tasks" },
+      { href: "/delivery/operations/communications", label: "Employee Communications", icon: "comms" },
+      { href: "/delivery/operations/documents", label: "Business Documents", icon: "documents" },
     ],
   },
-  { label: "Delivery Tracking", icon: "tracking", href: "/delivery/tracking", phase: 10, about: "Interactive map of planned routes, pickups, drop-offs and statuses. Manual routes and labelled demo data first; no fake live GPS." },
-  { label: "AI Assistant", icon: "assistant", href: "/delivery/assistant", phase: 11, about: "Universal assistant across Delivery AI and WebScout AI, working through your own Claude via task IDs." },
-  { label: "Settings", icon: "settings", href: "/delivery/settings" },
+  { label: "Tracking", items: [{ href: "/delivery/tracking", label: "Delivery Tracking", icon: "tracking" }] },
+  { label: "Intelligence", items: [{ href: "/delivery/assistant", label: "AI Assistant", icon: "assistant" }] },
+  { label: "System", items: [{ href: "/delivery/settings", label: "Settings", icon: "settings" }] },
 ];
 
-/** Placeholder pages, keyed by path. */
-export const DELIVERY_PLACEHOLDERS: Record<string, { label: string; phase: number; about: string }> = Object.fromEntries(
-  DELIVERY_NAV.flatMap((s) => [...(s.items ?? []), ...(s.href && s.phase ? [{ href: s.href, label: s.label, phase: s.phase, about: s.about }] : [])])
-    .filter((p) => p.phase)
-    .map((p) => [p.href, { label: p.label, phase: p.phase!, about: p.about ?? "" }]),
-);
+export const isActive = (pathname: string, item: NavItem) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
+
+/** The nav item (and its group) for a path — used for the page title and breadcrumb. */
+export function navFor(pathname: string) {
+  let best: { group: string; item: NavItem } | null = null;
+  for (const g of DELIVERY_NAV) for (const i of g.items) if (isActive(pathname, i) && (!best || i.href.length > best.item.href.length)) best = { group: g.label, item: i };
+  return best;
+}
