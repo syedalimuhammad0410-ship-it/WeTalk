@@ -307,6 +307,9 @@ model Workspace {
   deliveryShifts    DeliveryShift[]
   deliveryAvailability DeliveryAvailability[]
   deliveryMaintenance  DeliveryMaintenance[]
+  deliveryTasks        DeliveryTask[]
+  deliveryMessages     DeliveryMessage[]
+  deliveryJobs         DeliveryJob[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1570,8 +1573,16 @@ model DeliveryLead {
   /// SUITABLE | CHECK | UNSUITABLE (cargo, regulatory, insurance, size checks)
   suitability        String                  @default("SUITABLE")
   suitabilityNotes   String?
-  /// NEW | QUALIFIED | DISQUALIFIED | ARCHIVED
-  status             String                  @default("NEW")
+  /// Pipeline: NEW | QUALIFIED | CONTACTED | MEETING | PROPOSAL | CLIENT (won) | LOST
+  status             String            @default("NEW")
+  contactPerson      String?
+  potentialMonthlyValue Float?
+  /// CLAUDE | MANUAL | REFERRAL | WEBSITE | OTHER
+  source             String            @default("CLAUDE")
+  followUpAt         DateTime?
+  notes              String?
+  /// a workspace member (User id)
+  assignedToId       String?
   sources            Json                    @default("[]")
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
@@ -1750,6 +1761,9 @@ model DeliveryDocument {
   workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   contractId   String?
   contract     DeliveryContract? @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  employeeId  String?
+  vehicleId   String?
+  clientId    String?
   name         String
   /// CONTRACT | INSURANCE | LICENCE | INVOICE | OTHER
   kind         String            @default("CONTRACT")
@@ -1815,6 +1829,8 @@ model DeliveryExpense {
   amount      Float
   vendor      String    @default("")
   contractId  String?
+  vehicleId   String?
+  employeeId  String?
   notes       String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -1843,6 +1859,8 @@ model DeliveryEmployee {
   insuranceVerifiedAt DateTime?
   qualifications      String    @default("")
   notes               String?
+  /// usual vehicle
+  defaultVehicleId    String?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -1920,4 +1938,93 @@ model DeliveryShift {
 
   @@index([workspaceId, start])
   @@index([contractId])
+}
+
+/// An operational task (spec page 14).
+model DeliveryTask {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title       String
+  description String    @default("")
+  /// LOW | MEDIUM | HIGH | URGENT
+  priority    String    @default("MEDIUM")
+  /// OPEN | IN_PROGRESS | DONE | CANCELLED
+  status      String    @default("OPEN")
+  assigneeId  String?
+  dueAt       DateTime?
+  notes       String?
+  contractId  String?
+  clientId    String?
+  completedAt DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([workspaceId, status])
+}
+
+/// A message to or from an employee (spec page 15). Sent through the owner's own Claude (computer use)
+/// via a task ID, or logged by hand; never claimed as sent unless confirmed.
+model DeliveryMessage {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employeeId  String
+  /// IN | OUT
+  direction   String
+  /// WHATSAPP | SMS | EMAIL | PHONE | NOTE
+  channel     String    @default("WHATSAPP")
+  body        String
+  /// DRAFT | PENDING_CLAUDE | SENT | RECEIVED | FAILED | LOGGED
+  status      String    @default("DRAFT")
+  /// HUMAN | CLAUDE
+  handledBy   String    @default("HUMAN")
+  taskId      String?
+  sentAt      DateTime?
+  readAt      DateTime?
+  error       String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, employeeId, createdAt])
+}
+
+/// A delivery job (spec page 17): pickup → drop-off, assigned driver/vehicle, status and the last known
+/// location. Locations are manual updates until a GPS provider is connected (never shown as live GPS).
+model DeliveryJob {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  reference       String
+  contractId      String?
+  clientId        String?
+  employeeId      String?
+  vehicleId       String?
+  pickupAddress   String
+  dropoffAddress  String
+  pickupLat       Float?
+  pickupLng       Float?
+  dropoffLat      Float?
+  dropoffLng      Float?
+  scheduledAt     DateTime
+  etaAt           DateTime?
+  /// PLANNED | ASSIGNED | READY | PICKED_UP | IN_TRANSIT | DELIVERED | FAILED | CANCELLED
+  status          String    @default("PLANNED")
+  lastLat         Float?
+  lastLng         Float?
+  lastLocationAt  DateTime?
+  /// MANUAL | GPS
+  lastLocationSource String?
+  deliveredAt     DateTime?
+  failedReason    String?
+  notes           String?
+  /// [{ status, at, by, note }]
+  history         Json      @default("[]")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([workspaceId, reference])
+  @@index([workspaceId, scheduledAt])
+  @@index([workspaceId, status])
 }
