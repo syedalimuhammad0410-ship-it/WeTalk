@@ -7,7 +7,7 @@ export type NavGroup = { label: string; items: NavItem[] };
 
 export const DELIVERY_NAV: NavGroup[] = [
   { label: "Workspace", items: [{ href: "/delivery", label: "Business Overview", icon: "overview", exact: true }] },
-  { label: "Sales", items: [{ href: "/delivery/leads", label: "Delivery Leads", icon: "leads" }] },
+  { label: "Sales", items: [{ href: "/delivery/prospecting", label: "Lead Discovery", icon: "tracking", exact: true }, { href: "/delivery/prospecting/live", label: "Live Research", icon: "analytics" }, { href: "/delivery/leads", label: "Delivery Leads", icon: "leads" }] },
   {
     label: "Analytics",
     items: [
@@ -35,7 +35,7 @@ export const DELIVERY_NAV: NavGroup[] = [
   },
   { label: "Tracking", items: [{ href: "/delivery/tracking", label: "Delivery Tracking", icon: "tracking" }] },
   { label: "Intelligence", items: [{ href: "/delivery/assistant", label: "AI Assistant", icon: "assistant" }] },
-  { label: "System", items: [{ href: "/delivery/settings", label: "Settings", icon: "settings" }] },
+  { label: "System", items: [{ href: "/delivery/integrations", label: "Integrations", icon: "documents" }, { href: "/delivery/settings", label: "Settings", icon: "settings" }] },
 ];
 
 export const isActive = (pathname: string, item: NavItem) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));

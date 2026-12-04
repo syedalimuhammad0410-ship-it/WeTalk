@@ -310,6 +310,7 @@ model Workspace {
   deliveryTasks        DeliveryTask[]
   deliveryMessages     DeliveryMessage[]
   deliveryJobs         DeliveryJob[]
+  deliveryProspectRuns DeliveryProspectRun[]
 }
 
 /// The workspace's plan. Lead allowance is per calendar month (UTC).
@@ -1583,6 +1584,17 @@ model DeliveryLead {
   notes              String?
   /// a workspace member (User id)
   assignedToId       String?
+  /// Prospecting pipeline: DISCOVERED | VERIFIED | BASIC | FACILITY | PEOPLE | DONE | FAILED (Claude/manual leads are DONE)
+  researchStage      String            @default("DONE")
+  researchError      String?
+  researchAttempts   Int               @default(0)
+  lastVerifiedAt     DateTime?
+  /// { footprintM2, buildingType, roads[], industrialArea, osm }
+  facility           Json              @default("{}")
+  /// [{ url, kind: WEBSITE|STREET_VIEW|PLACES, source }]
+  photos             Json              @default("[]")
+  osmRef             String?
+  runId              String?
   sources            Json                    @default("[]")
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
@@ -2027,4 +2039,30 @@ model DeliveryJob {
   @@unique([workspaceId, reference])
   @@index([workspaceId, scheduledAt])
   @@index([workspaceId, status])
+}
+
+/// A prospecting run: targeting + live counters. The pipeline advances while the Live page is open.
+model DeliveryProspectRun {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// RUNNING | PAUSED | COMPLETED
+  status      String    @default("RUNNING")
+  cities      Json
+  industries  Json
+  concurrency Int       @default(4)
+  /// [{ city, industry, done }]
+  cursor      Json      @default("[]")
+  discovered  Int       @default(0)
+  duplicates  Int       @default(0)
+  completed   Int       @default(0)
+  qualified   Int       @default(0)
+  rejected    Int       @default(0)
+  failed      Int       @default(0)
+  startedAt   DateTime  @default(now())
+  lastTickAt  DateTime?
+  finishedAt  DateTime?
+  createdById String?
+
+  @@index([workspaceId, startedAt])
 }
