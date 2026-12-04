@@ -290,7 +290,22 @@ export function toolList() {
 
 const zodMessage = (e: z.ZodError) => e.issues.slice(0, 8).map((i) => `${i.path.join(".") || "arguments"}: ${i.message}`).join("; ");
 
-export async function callTool(conn: ClaudeConnection, name: unknown, args: unknown) {
+/**
+ * Claude clients cache a connector's tool list, so an older Claude may not see the Delivery AI tools yet.
+ * submit_businesses on a DELIVERY_LEADS task is routed to submit_delivery_leads with the raw arguments.
+ */
+async function routeForCachedClients(conn: ClaudeConnection, name: unknown, args: unknown): Promise<[unknown, unknown]> {
+  const a = (args ?? {}) as Record<string, unknown>;
+  if (name !== "submit_businesses" || typeof a.task_id !== "string" || !Array.isArray(a.businesses)) return [name, args];
+  const ref = a.task_id.trim().replace(/^#/, "");
+  const task = await db.claudeTask.findFirst({ where: { workspaceId: conn.workspaceId, OR: [{ id: ref }, ...(ref.length >= 6 ? [{ id: { endsWith: ref } }] : [])] }, select: { type: true } });
+  if (task?.type !== "DELIVERY_LEADS") return [name, args];
+  const leads = (a.businesses as Record<string, unknown>[]).map((b) => ({ ...b, sources: Array.isArray(b.sources) ? b.sources.map((x) => (x && typeof x === "object" ? (x as { url?: string }).url : x)) : b.sources }));
+  return ["submit_delivery_leads", { task_id: a.task_id, idempotency_key: a.idempotency_key, leads }];
+}
+
+export async function callTool(conn: ClaudeConnection, rawName: unknown, rawArgs: unknown) {
+  const [name, args] = await routeForCachedClients(conn, rawName, rawArgs);
   const t = TOOLS.find((x) => x.name === name);
   if (!t) return { content: [{ type: "text", text: `Unknown tool “${String(name)}”.` }], isError: true };
   const parsed = t.schema.safeParse(args ?? {});

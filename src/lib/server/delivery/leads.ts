@@ -211,7 +211,7 @@ export async function deliveryLeadsBrief(task: ClaudeTask) {
     "",
     "HOW TO REPORT:",
     `1. Call search_delivery_leads first to avoid companies already researched.`,
-    `2. submit_delivery_leads in batches of up to 10 with task_id "${task.id}" and a new idempotency_key per batch ("${shortId(task.id)}-1", "${shortId(task.id)}-2" …). Use the industry names exactly as listed above. Facts: kind "verified" (with source_url), "customer_provided", "assumption" or "ai_estimate". The reply lists added, duplicate and rejected companies with reasons.`,
+    `2. submit_delivery_leads in batches of up to 10 with task_id "${task.id}" and a new idempotency_key per batch ("${shortId(task.id)}-1", "${shortId(task.id)}-2" …). Use the industry names exactly as listed above. (If your tool list has no submit_delivery_leads yet, call submit_businesses with the same fields — WebScout routes it to Delivery AI.) Facts: kind "verified" (with source_url), "customer_provided", "assumption" or "ai_estimate". The reply lists added, duplicate and rejected companies with reasons.`,
     "3. report_progress every few companies; complete_task with a 2–3 sentence summary when done.",
     "",
     "RULES:",
