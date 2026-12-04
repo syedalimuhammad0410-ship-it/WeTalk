@@ -35,7 +35,7 @@ export const RunInput = z.object({
   concurrency: z.coerce.number().int().min(1).max(8).default(4),
 });
 
-const OVERPASS = ["https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const OVERPASS = ["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 let overpassStart = 0;
 /** Public Overpass mirrors, rotated: a slow or failing mirror falls through to the next one. */
 async function overpass<T>(ql: string): Promise<T> {
@@ -45,8 +45,11 @@ async function overpass<T>(ql: string): Promise<T> {
     try {
       const res = await fetchWithTimeout(url, { service: "OpenStreetMap Overpass", timeoutMs: 30000, method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "DeliveryAI/1.0 (courier prospecting)" }, body: `data=${encodeURIComponent(ql)}` });
       if (!res.ok) throw new AppError("UPSTREAM_ERROR", `OpenStreetMap returned HTTP ${res.status}`);
+      const body = await res.text();
+      // Some mirrors answer errors with HTTP 200 and an XML/HTML page — treat anything but JSON as a failure.
+      if (!body.trimStart().startsWith("{")) throw new AppError("UPSTREAM_ERROR", `OpenStreetMap mirror error: ${body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 120)}`);
       overpassStart = (overpassStart + i) % OVERPASS.length;
-      return (await res.json()) as T;
+      return JSON.parse(body) as T;
     } catch (e) { last = e; }
   }
   overpassStart = (overpassStart + 1) % OVERPASS.length;
@@ -231,15 +234,18 @@ async function facilityBatch(leads: DeliveryLead[]) {
   return out;
 }
 
+const discoveryCooldown = new Map<string, number>();
+
 /** One pipeline step, called repeatedly by the Live Research page while it's open. */
 export async function tick(workspaceId: string) {
   const run = await db.deliveryProspectRun.findFirst({ where: { workspaceId, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
   if (!run) return { run: null, events: [] as string[] };
   const events: string[] = [];
   const active = await db.deliveryLead.count({ where: { workspaceId, runId: run.id, researchStage: { notIn: ["DONE", "FAILED"] } } });
-  if (active < run.concurrency * 2) {
+  const cool = discoveryCooldown.get(run.id) ?? 0;
+  if (active < run.concurrency * 2 && Date.now() >= cool) {
     try { const d = await discover(run); if (d.exhausted && !active) { await db.deliveryProspectRun.update({ where: { id: run.id }, data: { status: "COMPLETED", finishedAt: new Date() } }); events.push("All targets searched — run complete"); } else if (!d.exhausted) events.push(`Discovered ${d.found} new (${d.dup} already known) — ${d.label}`); }
-    catch (e) { events.push(`Discovery error: ${e instanceof Error ? e.message : "failed"} — will retry`); }
+    catch (e) { discoveryCooldown.set(run.id, Date.now() + 30_000); events.push(`Discovery error: ${e instanceof Error ? e.message : "failed"} — retrying in 30 s`); }
   }
   const batch = await db.deliveryLead.findMany({ where: { workspaceId, runId: run.id, researchStage: { notIn: ["DONE", "FAILED"] } }, orderBy: { updatedAt: "asc" }, take: run.concurrency });
   const basic = batch.filter((l) => l.researchStage === "BASIC");
