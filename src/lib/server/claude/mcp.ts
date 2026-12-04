@@ -267,7 +267,7 @@ export const TOOLS: ToolDef[] = [
     schema: z.object({ task_id: taskId, summary: z.string().trim().min(5).max(4000) }),
     run: async (a, { conn }) => {
       const t = await completeTask((await taskForWrite(conn, a.task_id))!, a.summary);
-      return { status: "completed", task_id: t.id, stats: t.stats, results: `${appUrl()}/claude/tasks/${t.id}` };
+      return { status: "completed", task_id: t.id, stats: t.stats, results: `${appUrl()}${taskLink(t)}` };
     },
   }),
 ];
