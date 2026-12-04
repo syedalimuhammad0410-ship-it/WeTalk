@@ -35,7 +35,7 @@ export const RunInput = z.object({
   concurrency: z.coerce.number().int().min(1).max(8).default(4),
 });
 
-const OVERPASS = ["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 let overpassStart = 0;
 /** Public Overpass mirrors, rotated: a slow or failing mirror falls through to the next one. */
 async function overpass<T>(ql: string): Promise<T> {
@@ -43,7 +43,7 @@ async function overpass<T>(ql: string): Promise<T> {
   for (let i = 0; i < OVERPASS.length; i++) {
     const url = OVERPASS[(overpassStart + i) % OVERPASS.length]!;
     try {
-      const res = await fetchWithTimeout(url, { service: "OpenStreetMap Overpass", timeoutMs: 30000, method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "DeliveryAI/1.0 (courier prospecting)" }, body: `data=${encodeURIComponent(ql)}` });
+      const res = await fetchWithTimeout(url, { service: "OpenStreetMap Overpass", timeoutMs: url.includes("overpass-api.de") ? 70000 : 20000, method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "DeliveryAI/1.0 (courier prospecting)" }, body: `data=${encodeURIComponent(ql)}` });
       if (!res.ok) throw new AppError("UPSTREAM_ERROR", `OpenStreetMap returned HTTP ${res.status}`);
       const body = await res.text();
       // Some mirrors answer errors with HTTP 200 and an XML/HTML page — treat anything but JSON as a failure.
@@ -100,7 +100,7 @@ async function discover(run: DeliveryProspectRun) {
   const seg = SEGMENTS[next.industry];
   const b = await cityBounds(next.city);
   const bbox = `${b.south},${b.west},${b.north},${b.east}`;
-  const data = await overpass<{ elements: OsmEl[] }>(`[out:json][timeout:40];(${seg.q.map((q) => `${q}(${bbox});`).join("")});out center tags 80;`);
+  const data = await overpass<{ elements: OsmEl[] }>(`[out:json][timeout:60];(${seg.q.map((q) => `${q}(${bbox});`).join("")});out center tags 80;`);
   const seen = new Set<string>();
   const cands = data.elements.map((e) => ({ e, t: e.tags ?? {} })).filter(({ t }) => t.name && t.name.length > 2 && !(t.shop && !["wholesale", "trade"].includes(t.shop)) && !t.amenity && !t.tourism && !seen.has(t.name.toLowerCase()) && seen.add(t.name.toLowerCase()));
   const keys = cands.map(({ t }) => leadKey(t.name!, t["addr:city"] ?? next.city));
